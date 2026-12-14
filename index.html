@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KBO 커리어 랩 v5 | 야구 인생 시뮬레이션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+    }
+    .stat-bar-fill { transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card-panel {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+    .modal-backdrop {
+      background: rgba(5, 8, 15, 0.84);
+      backdrop-filter: blur(6px);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b1120]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-emerald-500 flex items-center justify-center font-black text-slate-950 text-sm shadow-lg shadow-sky-500/20">
+          KL
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-none">KBO 커리어 랩</h1>
+          <p class="text-[10px] text-sky-400 font-bold tracking-widest uppercase mt-0.5">STATCAST LIFE SIM v5.0</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="header-status-pill" class="inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-700/80 px-3 py-1 rounded-full font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          선수 생성 대기
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== VIEW 1: CHARACTER CREATION ==================== -->
+    <section id="view-create" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-sky-400">STEP 01 · SCOUTING PROFILE</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">고교 유망주 선수 생성</h2>
+          <p class="text-sm text-slate-400 mt-1">19세 고교 3학년(무소속) 출발 · 선호 구단 100% 지명 보장 · 기본 스탯 75 + 자유 25</p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span id="create-archetype-pill" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            유형: 밸런스형
+          </span>
+          <button id="btn-random-preset" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+            🎲 랜덤 세팅
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Profile & Core Stats -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="card-panel rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-700/70 pb-2.5">
+              <span class="w-1.5 h-4 rounded-full bg-sky-400"></span> 기본 프로필 및 선호 구단
+            </h3>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">선수 이름</label>
+                <input id="inp-name" type="text" maxlength="12" value="김도영" placeholder="김도영"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-sky-400 transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">등번호</label>
+                <input id="inp-number" type="number" min="0" max="99" value="5"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white text-center focus:outline-none focus:border-sky-400 transition" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">선호 구단 <span class="text-emerald-400 font-normal">(드래프트 100% 지명 · 고교 시 무소속)</span></label>
+              <select id="inp-team" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-sky-400 transition"></select>
+            </div>
+
+            <!-- Role Switch -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">투타 선택</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-role-pitcher" type="button" class="py-2.5 rounded-xl text-sm font-extrabold border transition">⚾ 투수 (Pitcher)</button>
+                <button id="btn-role-batter" type="button" class="py-2.5 rounded-xl text-sm font-extrabold border transition">🏏 타자 (Batter)</button>
+              </div>
+            </div>
+
+            <!-- Handedness -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">투타 손</label>
+              <select id="inp-hand" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-sky-400">
+                <option value="RR">우투우타</option>
+                <option value="RL">우투좌타</option>
+                <option value="LL">좌투좌타</option>
+                <option value="LR">좌투우타</option>
+              </select>
+            </div>
+
+            <!-- Batter Position -->
+            <div id="wrap-batter-pos" class="hidden">
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">수비 포지션 <span id="pos-limit-note" class="text-amber-400 font-normal hidden">(좌투 제한: 1B/외야)</span></label>
+              <select id="inp-pos" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-sky-400"></select>
+            </div>
+
+            <div id="wrap-pitcher-note" class="text-xs text-slate-400 bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+              💡 투수 보직은 <strong class="text-sky-300">체력 40 이상이면 선발(SP)</strong>, 미만이면 <strong class="text-amber-300">불펜(RP)</strong>으로 자동 배정/전환됩니다.
+            </div>
+          </div>
+
+          <!-- 5 Core Stats Allocation -->
+          <div class="card-panel rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-emerald-400"></span> 5대 핵심 스탯 (기본 15 + 자유 25)
+              </h3>
+              <span id="create-stat-remain" class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                남은 포인트: 25
+              </span>
+            </div>
+
+            <div id="create-stats-list" class="space-y-3"></div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-700/60 text-xs text-slate-400">
+              <span>스탯 범위: 15 ~ 40 (총합 100)</span>
+              <button id="btn-reset-stats" type="button" class="text-sky-400 hover:text-sky-300 font-bold">초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Pitcher Arm Angle & Pitch Mix OR Batter Preview -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Pitcher Panel -->
+          <div id="panel-create-pitcher" class="space-y-6">
+            <!-- Arm Angle SVG Visualizer -->
+            <div class="card-panel rounded-2xl p-5">
+              <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5 mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="w-1.5 h-4 rounded-full bg-amber-400"></span> 투수 팔 각도 (-60° ~ +75°)
+                </h3>
+                <span id="arm-zone-badge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  쓰리쿼터 (+35°)
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-5 flex justify-center bg-slate-950/70 rounded-xl p-3 border border-slate-800">
+                  <svg id="arm-svg" viewBox="0 0 220 200" class="w-48 h-44">
+                    <line x1="20" y1="100" x2="200" y2="100" stroke="#1e293b" stroke-dasharray="4 4" stroke-width="1.5"/>
+                    <line x1="110" y1="15" x2="110" y2="185" stroke="#1e293b" stroke-dasharray="4 4" stroke-width="1.5"/>
+                    <circle cx="110" cy="100" r="65" fill="none" stroke="#1e293b" stroke-width="1"/>
+                    <circle cx="110" cy="68" r="14" fill="#334155" stroke="#64748b" stroke-width="2"/>
+                    <rect x="96" y="84" width="28" height="46" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                    <line x1="103" y1="130" x2="96" y2="172" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+                    <line x1="117" y1="130" x2="124" y2="172" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+                    <line id="svg-arm-line" x1="122" y1="95" x2="170" y2="55" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
+                    <circle id="svg-ball" cx="170" cy="55" r="7" fill="#f8fafc" stroke="#ef4444" stroke-width="2"/>
+                    <text id="svg-angle-text" x="15" y="24" fill="#38bdf8" font-size="13" font-weight="800" font-family="Inter">+35°</text>
+                  </svg>
+                </div>
+
+                <div class="sm:col-span-7 space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs text-slate-400 mb-1.5 font-semibold">
+                      <span>언더 (-60°)</span>
+                      <span>사이드 (0°)</span>
+                      <span>오버 (+75°)</span>
+                    </div>
+                    <input id="inp-arm-angle" type="range" min="-60" max="75" value="35" class="w-full" />
+                  </div>
+                  <div id="arm-zone-desc" class="text-xs text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl p-3 leading-relaxed"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Initial Pitch Mix (100pt, 2~3 pitches) -->
+            <div class="card-panel rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-2.5">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="w-1.5 h-4 rounded-full bg-sky-400"></span> 초기 구종 배분 (100pt · 2~3구종)
+                </h3>
+                <div class="flex items-center gap-2">
+                  <span id="create-pitch-count" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">구종: 0/3</span>
+                  <span id="create-pitch-remain" class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-sky-500/15 text-sky-300 border border-sky-500/30">남은 포인트: 100</span>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-400">
+                직구 계열 1개 필수(최소 20pt), 나머지 변화구 최소 15pt. 팔 각도에 맞지 않는 구종은 생체역학 제한으로 잠금됩니다.
+              </p>
+
+              <div id="create-selected-pitches" class="space-y-2.5"></div>
+
+              <div class="pt-2 border-t border-slate-700/60">
+                <div class="text-xs font-bold text-slate-400 mb-2">구종 선택 / 해제 (2~3개)</div>
+                <div id="create-pitch-catalog" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Batter Preview Panel -->
+          <div id="panel-create-batter" class="hidden card-panel rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-emerald-400"></span> 타자 스카우팅 프리뷰
+              </h3>
+              <span id="batter-preview-tag" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">밸런스형</span>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              타자는 5대 핵심 스탯 비율이 곧 타격 스타일을 결정합니다.
+              파워 중심의 거포, 컨택·선구안 중심의 출루 머신, 주루·수비 중심의 호타준족 야수로 육성해 보세요.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                <div class="font-bold text-sky-400 mb-1">컨택 · 선구안</div>
+                <div class="text-slate-400">삼진율(K%) 감소, 타율(AVG) 및 볼넷 비율(BB%) 직접 상승</div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                <div class="font-bold text-amber-400 mb-1">파워</div>
+                <div class="text-slate-400">장타율(SLG) 및 시즌 홈런 개수(HR)에 즉각 반영</div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                <div class="font-bold text-emerald-400 mb-1">주루</div>
+                <div class="text-slate-400">도루 성공 개수 및 내야안타 보너스 상승</div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                <div class="font-bold text-purple-400 mb-1">수비</div>
+                <div class="text-slate-400">실책(E) 억제, 수비 WAR 및 1군 출전 경기 수 확보</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start Career CTA -->
+          <div class="card-panel rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-sky-500/30">
+            <div class="text-xs sm:text-sm text-slate-300">
+              <div class="font-bold text-white">19세 고교 3학년(무소속) 시즌부터 시작합니다.</div>
+              <div id="create-validation-msg" class="text-amber-400 mt-0.5 font-medium">자유 스탯 포인트 25점을 모두 배분해 주세요.</div>
+            </div>
+            <button id="btn-start-career" type="button" disabled
+              class="w-full sm:w-auto px-7 py-3.5 rounded-xl font-black text-sm tracking-wide transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-sky-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-slate-950">
+              커리어 시작하기 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CAREER DASHBOARD ==================== -->
+    <section id="view-dashboard" class="hidden space-y-6">
+
+      <!-- Player Header Banner -->
+      <div class="card-panel rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-sky-500/50 flex flex-col items-center justify-center shrink-0">
+            <span class="text-[10px] font-bold text-slate-400 leading-none">NO.</span>
+            <span id="dash-number" class="text-2xl font-black text-white tabular-nums leading-tight">5</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="dash-name" class="text-xl sm:text-2xl font-black text-white">김도영</h2>
+              <span id="dash-team-badge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30">무소속</span>
+              <span id="dash-league-badge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">고교리그</span>
+              <span id="dash-military-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">미필</span>
+            </div>
+            <div id="dash-subinfo" class="text-xs sm:text-sm text-slate-400 mt-1 font-medium"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-military-modal" type="button" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold transition">
+            🎖️ 병역 지원 (상무/현역)
+          </button>
+          <button id="btn-retire-voluntary" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 text-xs font-bold transition">
+            은퇴 선언
+          </button>
+          <button id="btn-sim-season" type="button"
+            class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-sm font-black shadow-lg shadow-sky-500/20 transition">
+            ▶ 다음 시즌 시뮬레이션
+          </button>
+        </div>
+      </div>
+
+      <!-- Training Lock Notice Banner -->
+      <div id="training-lock-banner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
+        <div class="flex items-center gap-2.5 text-amber-200 font-semibold">
+          <span>⚠️</span>
+          <span>남은 <strong>기본 스탯 포인트</strong>를 0점으로 모두 소진해야 다음 시즌을 진행할 수 있습니다. (투수 구종 포인트는 이월 가능)</span>
+        </div>
+        <span id="lock-remain-badge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-black tabular-nums shrink-0">남음: 0pt</span>
+      </div>
+
+      <!-- Middle Grid: Core Stats & Pitch Arsenal / Batter Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Core Stats & Training -->
+        <div class="lg:col-span-5 card-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-emerald-400"></span> 능력치 및 비시즌 훈련
+            </h3>
+            <span id="dash-stat-points" class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              스탯 포인트: 0
+            </span>
+          </div>
+
+          <div id="dash-stats-list" class="space-y-3"></div>
+
+          <div class="pt-3 border-t border-slate-700/60 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[11px] text-slate-400">평균 스탯</div>
+              <div id="dash-avg-stat" class="text-base font-black text-white tabular-nums mt-0.5">20.0</div>
+            </div>
+            <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[11px] text-slate-400">1군 연차 (FA)</div>
+              <div id="dash-fa-progress" class="text-base font-black text-sky-400 tabular-nums mt-0.5">0 / 8</div>
+            </div>
+            <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[11px] text-slate-400">1군 통산 WAR</div>
+              <div id="dash-career-war" class="text-base font-black text-emerald-400 tabular-nums mt-0.5">0.0</div>
+            </div>
+          </div>
+
+          <!-- Offseason Self-Investment (Exactly 2 Options) -->
+          <div class="pt-3 border-t border-slate-700/60 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                💰 비시즌 자비 투자 (스토브리그)
+              </h4>
+              <span id="dash-cash-badge" class="px-2.5 py-1 rounded-lg text-xs font-black tabular-nums bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                보유 현금: 0원
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+              <!-- Option 1: Overseas Private Academy -->
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-white">✈️ 해외 사설 아카데미 유학 <span class="text-[10px] text-sky-400 font-bold">(시즌 1회)</span></div>
+                    <div class="text-[11px] text-slate-400">비용: 1억 원 · 기본 스탯 +3pt 또는 구종 +3pt 획득</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-invest-academy-stat" type="button"
+                    class="flex-1 px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-500/15 hover:bg-emerald-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/40 transition">
+                    스탯 +3pt (1억)
+                  </button>
+                  <button id="btn-invest-academy-pitch" type="button"
+                    class="flex-1 px-3 py-1.5 rounded-lg text-[11px] font-black bg-sky-500/15 hover:bg-sky-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-sky-300 border border-sky-500/40 transition">
+                    구종 +3pt (1억)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Option 2: Social Contribution & Donation -->
+              <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-extrabold text-white">🤝 사회 공헌 & 모교 기부</div>
+                  <div id="dash-donation-sub" class="text-[11px] text-slate-400">비용: 5,000만 원 · FA 오퍼 보정 & 은퇴 칭호 (누적 0원)</div>
+                </div>
+                <button id="btn-invest-donate" type="button"
+                  class="px-3.5 py-2 rounded-lg text-[11px] font-black bg-amber-500/15 hover:bg-amber-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-500/40 transition shrink-0">
+                  기부하기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Pitcher Arsenal OR Batter Summary + Career Timeline Logs -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Pitcher Arsenal Panel -->
+          <div id="panel-dash-pitcher" class="hidden card-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="w-1.5 h-4 rounded-full bg-sky-400"></span> 구종 등급 (최대 5구종 · 이월 가능)
+                </h3>
+                <p id="dash-pitch-synergy" class="text-[11px] text-slate-400 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="dash-pitch-points" class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                  구종 포인트: 0
+                </span>
+                <button id="btn-open-new-pitch" type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-black bg-sky-400 hover:bg-sky-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 transition">
+                  + 신규 구종 (15pt)
+                </button>
+              </div>
+            </div>
+
+            <div id="dash-pitch-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Batter Summary Panel -->
+          <div id="panel-dash-batter" class="hidden card-panel rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-emerald-400"></span> 타자 스카우팅 프로필
+              </h3>
+              <span id="dash-batter-archetype" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                밸런스형
+              </span>
+            </div>
+            <div id="dash-batter-notes" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300"></div>
+          </div>
+
+          <!-- Career Timeline Log -->
+          <div class="card-panel rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-amber-400"></span> 커리어 히스토리 로그
+              </h3>
+              <span class="text-[11px] text-slate-400">최신순</span>
+            </div>
+            <div id="dash-logs-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Career Stats Table -->
+      <div class="card-panel rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-sky-400"></span> 통산 연도별 기록실
+          </h3>
+          <span class="text-xs text-slate-400">고교(무소속) · 2군 · 1군 전체 기록</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs tabular-nums">
+            <thead id="career-table-head" class="border-b border-slate-700/80 text-slate-400 font-bold uppercase"></thead>
+            <tbody id="career-table-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: SEASON RESULT POPUP ==================== -->
+  <div id="modal-season-result" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 border-sky-500/40">
+      <div class="flex items-start justify-between border-b border-slate-700/70 pb-3">
+        <div>
+          <span id="sr-subtitle" class="text-xs font-bold text-sky-400 uppercase tracking-wider"></span>
+          <h3 id="sr-title" class="text-xl sm:text-2xl font-black text-white mt-0.5">시즌 종료 성적 리포트</h3>
+        </div>
+        <span id="sr-war-badge" class="px-3 py-1.5 rounded-xl text-sm font-black tabular-nums bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+          WAR 0.0
+        </span>
+      </div>
+
+      <div id="sr-stats-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+
+      <div class="space-y-2.5">
+        <div id="sr-movement-box" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-bold border"></div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-1.5">
+          <div class="text-xs font-bold text-sky-400">📊 시즌 스카우팅 코멘트</div>
+          <p id="sr-scouting-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div id="sr-aging-box" class="hidden bg-rose-950/30 border border-rose-500/35 rounded-xl p-4 space-y-1.5">
+        <div class="text-xs font-bold text-rose-400">📉 에이징 커브 기량 하락</div>
+        <div id="sr-aging-text" class="text-xs text-rose-200 leading-relaxed"></div>
+      </div>
+
+      <div class="bg-emerald-950/25 border border-emerald-500/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm font-bold text-emerald-300">🎁 비시즌 획득 훈련 포인트</div>
+        <div id="sr-points-badges" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button id="btn-close-season-modal" type="button"
+          class="w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-sm transition">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: KBO DRAFT RESULT POPUP ==================== -->
+  <div id="modal-draft" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-3xl max-w-lg w-full p-7 text-center space-y-5 border-amber-400/50">
+      <div class="text-4xl">🧢</div>
+      <div class="space-y-1">
+        <span class="text-xs font-black tracking-widest uppercase text-amber-400">KBO ROOKIE DRAFT</span>
+        <h3 id="draft-headline" class="text-2xl sm:text-3xl font-black text-white">KIA 타이거즈 1라운드 지명!</h3>
+      </div>
+      <p id="draft-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/90 border border-slate-800 rounded-2xl p-4"></p>
+      <button id="btn-close-draft" type="button"
+        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 font-black text-sm transition">
+        프로 입단 확정 →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: NEW PITCH UNLOCK ==================== -->
+  <div id="modal-new-pitch" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-2xl max-w-lg w-full p-6 space-y-4 border-sky-500/40">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+        <h3 class="text-lg font-black text-white">신규 구종 해금 (15pt 소모)</h3>
+        <button id="btn-close-new-pitch" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">현재 팔 각도에서 투구 가능한 미보유 구종 중 하나를 선택하세요. 숙련도 15로 즉시 등록됩니다.</p>
+      <div id="new-pitch-options" class="grid grid-cols-2 gap-2.5 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: MILITARY APPLICATION & RESULT ==================== -->
+  <div id="modal-military" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-2xl max-w-lg w-full p-6 space-y-4 border-amber-500/40">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+        <h3 class="text-lg font-black text-white">🎖️ 병역 의무 해결 (만 28세 이전 필수)</h3>
+        <button id="btn-close-military" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        복무 기간은 2시즌입니다. 상무 야구단은 최근 시즌 <strong class="text-emerald-300">1군 WAR 0.5+ 또는 2군 WAR 1.5+</strong> 충족 시 합격합니다.
+      </p>
+      <div class="grid grid-cols-1 gap-3">
+        <button id="btn-apply-sangmu" type="button" class="text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <div id="sangmu-btn-title" class="font-extrabold text-emerald-300 text-sm">상무 야구단 지원 (2시즌)</div>
+          <div class="text-xs text-slate-400 mt-1">퓨처스 기록 유지 · 스탯 및 구종 포인트(5pt) 정상 지급 · 불합격 시 미필 유지 (다음 시즌 재지원 가능)</div>
+        </button>
+        <button id="btn-apply-active" type="button" class="text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/40 transition">
+          <div class="font-extrabold text-amber-300 text-sm">현역 입대 (2시즌)</div>
+          <div class="text-xs text-slate-400 mt-1">100% 즉시 입대 · 2시즌 경기 공백(포인트 미지급) · 복귀 시 감각 저하(-2)</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-military-result" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-3xl max-w-md w-full p-7 text-center space-y-4 border-amber-400/50">
+      <div id="mil-res-icon" class="text-4xl">🎖️</div>
+      <h3 id="mil-res-title" class="text-2xl font-black text-white">병역 심사 결과</h3>
+      <p id="mil-res-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/90 border border-slate-800 rounded-2xl p-4"></p>
+      <button id="btn-close-mil-result" type="button" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: OLYMPIC NATIONAL TEAM & EXEMPTION ==================== -->
+  <div id="modal-olympic" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-3xl max-w-lg w-full p-7 text-center space-y-5 border-amber-400/60">
+      <div id="oly-icon" class="text-5xl">🏅</div>
+      <div class="space-y-1">
+        <span class="text-xs font-black tracking-widest uppercase text-amber-400">OLYMPIC GAMES · NATIONAL TEAM</span>
+        <h3 id="oly-title" class="text-2xl font-black text-white">올림픽 국가대표 발탁!</h3>
+      </div>
+      <p id="oly-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/90 border border-slate-800 rounded-2xl p-4"></p>
+      <button id="btn-close-olympic" type="button" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-sky-400 hover:from-amber-300 hover:to-sky-300 text-slate-950 font-black text-sm transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: FA MARKET ==================== -->
+  <div id="modal-fa" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 border-amber-500/40">
+      <div class="border-b border-slate-700/70 pb-3">
+        <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">KBO FREE AGENCY MARKET</span>
+        <h3 class="text-2xl font-black text-white mt-0.5">FA 시장 개장</h3>
+        <p id="fa-summary-text" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+      </div>
+      <div id="fa-offers-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: VOLUNTARY RETIRE CONFIRM ==================== -->
+  <div id="modal-retire-confirm" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-2xl max-w-md w-full p-6 space-y-4 border-rose-500/40">
+      <h3 class="text-lg font-black text-white">정말 은퇴를 선언하시겠습니까?</h3>
+      <p class="text-xs sm:text-sm text-slate-300">은퇴 시 현재까지의 KBO 1군 통산 성적을 합산하여 명예의 전당 리포트가 생성됩니다.</p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button id="btn-cancel-retire" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">취소</button>
+        <button id="btn-confirm-retire" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-black text-white">은퇴 확정</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: HALL OF FAME (RETIREMENT REPORT) ==================== -->
+  <div id="modal-hof" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="card-panel animate-pop rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6 border-amber-400/50">
+      <div class="text-center space-y-2 border-b border-slate-700/70 pb-5">
+        <div class="text-4xl">🏆</div>
+        <span class="text-xs font-black tracking-widest uppercase text-amber-400">KBO HALL OF FAME · CAREER REPORT</span>
+        <h2 id="hof-player-name" class="text-2xl sm:text-3xl font-black text-white"></h2>
+        <p id="hof-reason" class="text-xs sm:text-sm text-slate-300 font-medium"></p>
+        <div id="hof-badges" class="flex flex-wrap justify-center gap-2 pt-2"></div>
+      </div>
+
+      <!-- Career Comprehensive Score (100-Point Scale) -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/40 border border-sky-500/40 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-sky-400">CAREER RATING · 커리어 종합 점수</div>
+            <div id="hof-score-rank" class="text-sm font-bold text-slate-300 mt-0.5">평가 산출 중</div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="hof-total-score" class="text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-emerald-300 to-sky-300 tabular-nums">0.0</span>
+            <span class="text-sm font-extrabold text-slate-400">/ 100점</span>
+          </div>
+        </div>
+        <div id="hof-score-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+
+      <!-- KBO 1군 통산 합산 성적 -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-sky-400">📊 KBO 1군 통산 합산 성적</h3>
+          <span id="hof-kbo-seasons" class="text-xs font-bold text-slate-400">1군 0시즌</span>
+        </div>
+        <div id="hof-stats-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <!-- Final Grade & Total Career Earnings -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <div class="text-xs text-slate-400 font-semibold">명예의 전당 최종 등급</div>
+            <div id="hof-grade" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5"></div>
+          </div>
+          <div class="text-center sm:text-right">
+            <div class="text-xs text-slate-400 font-semibold">통산 총수입 (계약금 + 연봉 + FA)</div>
+            <div id="hof-total-money" class="text-2xl font-black text-amber-300 tabular-nums mt-0.5">0원</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-800 text-center text-xs">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400">신인 계약금</div>
+            <div id="hof-bonus-money" class="font-extrabold text-white tabular-nums mt-0.5">0원</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400">누적 연봉</div>
+            <div id="hof-salary-money" class="font-extrabold text-white tabular-nums mt-0.5">0원</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400">FA 누적 수입</div>
+            <div id="hof-fa-money" class="font-extrabold text-sky-300 tabular-nums mt-0.5">0원</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400">누적 사회 공헌</div>
+            <div id="hof-donate-money" class="font-extrabold text-emerald-300 tabular-nums mt-0.5">0원</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <button id="btn-new-career" type="button"
+          class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-sky-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-slate-950 font-black text-sm shadow-lg transition">
+          🔄 새 선수로 다시 시작하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & BIOMECHANICAL DATA
+    // =========================================================================
+    const KBO_TEAMS = [
+      'KIA 타이거즈', '삼성 라이온즈', 'LG 트윈스', '두산 베어스', 'KT 위즈',
+      'SSG 랜더스', '롯데 자이언츠', '한화 이글스', 'NC 다이노스', '키움 히어로즈'
+    ];
+
+    const BATTER_STATS = [
+      { key: 'contact', label: '컨택', desc: '타율·삼진 억제' },
+      { key: 'power', label: '파워', desc: '홈런·장타율' },
+      { key: 'eye', label: '선구안', desc: '볼넷·출루율' },
+      { key: 'speed', label: '주루', desc: '도루·내야안타' },
+      { key: 'fielding', label: '수비', desc: '실책 억제·수비 WAR' }
+    ];
+
+    const PITCHER_STATS = [
+      { key: 'velocity', label: '구속', desc: '최고 구속·탈삼진' },
+      { key: 'stuff', label: '구위', desc: '피안타·피장타 억제' },
+      { key: 'control', label: '제구', desc: '볼넷·실투 억제' },
+      { key: 'stamina', label: '체력', desc: '이닝 소화·보직 결정' },
+      { key: 'mental', label: '멘탈', desc: '위기 관리·ERA 보정' }
+    ];
+
+    // 15 Pitches (No Knuckleball)
+    const PITCH_CATALOG = [
+      { id: 'fourseam', name: '포심 패스트볼', family: 'fastball', group: '직구' },
+      { id: 'twoseam', name: '투심 패스트볼', family: 'fastball', group: '직구' },
+      { id: 'sinker', name: '싱커', family: 'fastball', group: '직구' },
+      { id: 'cutter', name: '커터', family: 'fastball', group: '직구' },
+      { id: 'upshoot', name: '업슛 (언더전용)', family: 'fastball', group: '직구' },
+
+      { id: 'slider', name: '슬라이더', family: 'breaking', group: '슬라이더' },
+      { id: 'slurve', name: '슬러브', family: 'breaking', group: '슬라이더' },
+      { id: 'sweeper', name: '스위퍼', family: 'breaking', group: '슬라이더' },
+
+      { id: 'changeup', name: '체인지업', family: 'offspeed', group: '체인지업' },
+      { id: 'kickchange', name: '킥 체인지업', family: 'offspeed', group: '체인지업' },
+      { id: 'circlechange', name: '서클 체인지업', family: 'offspeed', group: '체인지업' },
+
+      { id: 'curve', name: '커브', family: 'breaking', group: '커브' },
+      { id: 'knucklecurve', name: '너클 커브', family: 'breaking', group: '커브' },
+
+      { id: 'splitter', name: '스플리터', family: 'offspeed', group: '포크볼' },
+      { id: 'forkball', name: '포크볼', family: 'offspeed', group: '포크볼' }
+    ];
+
+    const ALL_POSITIONS = [
+      { id: 'C', name: '포수 (C)', leftAllowed: false },
+      { id: '1B', name: '1루수 (1B)', leftAllowed: true },
+      { id: '2B', name: '2루수 (2B)', leftAllowed: false },
+      { id: '3B', name: '3루수 (3B)', leftAllowed: false },
+      { id: 'SS', name: '유격수 (SS)', leftAllowed: false },
+      { id: 'LF', name: '좌익수 (LF)', leftAllowed: true },
+      { id: 'CF', name: '중견수 (CF)', leftAllowed: true },
+      { id: 'RF', name: '우익수 (RF)', leftAllowed: true }
+    ];
+
+    const HAND_LABELS = {
+      RR: '우투우타',
+      RL: '우투좌타',
+      LL: '좌투좌타',
+      LR: '좌투우타'
+    };
+
+    function getArmZone(angle) {
+      if (angle >= 55) {
+        return {
+          name: '오버핸드',
+          blocked: ['sweeper', 'upshoot'],
+          deception: 0.0,
+          kBonus: 0.45,
+          desc: '수직 릴리스로 포심·스플리터·포크·커브 위력 극대화. 스위퍼·업슛 불가.'
+        };
+      }
+      if (angle >= 25) {
+        return {
+          name: '쓰리쿼터',
+          blocked: ['upshoot'],
+          deception: 0.05,
+          kBonus: 0.15,
+          desc: '가장 표준적인 팔 각도. 업슛을 제외한 모든 구종을 제약 없이 구사 가능.'
+        };
+      }
+      if (angle >= 10) {
+        return {
+          name: '로우 쓰리쿼터',
+          blocked: ['knucklecurve', 'forkball', 'upshoot'],
+          deception: 0.15,
+          kBonus: 0.1,
+          desc: '낮은 릴리스로 스위퍼·싱커·슬라이더 효율 상승. 너클커브·포크볼·업슛 불가.'
+        };
+      }
+      if (angle >= -24) {
+        return {
+          name: '사이드암',
+          blocked: ['knucklecurve', 'splitter', 'forkball', 'kickchange', 'upshoot'],
+          deception: 0.3,
+          kBonus: 0.0,
+          desc: '강력한 디셉션(피안타율 감소). 싱커·투심·스위퍼·서클체인지업 특화. 종변화구 제한.'
+        };
+      }
+      return {
+        name: '언더핸드',
+        blocked: ['fourseam', 'cutter', 'knucklecurve', 'splitter', 'forkball', 'kickchange'],
+        deception: 0.45,
+        kBonus: 0.1,
+        desc: '잠수함 투구 폼! 전용 구종 [업슛] 해금 및 최상급 디셉션. 포심·포크·스플리터·너클커브 불가.'
+      };
+    }
+
+    // =========================================================================
+    // 2. UTILITIES
+    // =========================================================================
+    function randNorm(mean = 0, sd = 1) {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      return mean + z * sd;
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function formatKRW(manwon) {
+      const m = Math.max(0, Math.round(manwon));
+      if (m === 0) return '0원';
+      const eok = Math.floor(m / 10000);
+      const rem = m % 10000;
+      if (eok > 0 && rem > 0) return `${eok.toLocaleString()}억 ${rem.toLocaleString()}만 원`;
+      if (eok > 0) return `${eok.toLocaleString()}억 원`;
+      return `${rem.toLocaleString()}만 원`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900 border-sky-500/50 text-sky-200',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+      };
+      el.className = `pointer-events-auto animate-pop px-4 py-3 rounded-xl border text-xs font-bold shadow-xl ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    function getAvgStat(statsObj) {
+      const vals = Object.values(statsObj);
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    function getBatterArchetype(s) {
+      if (s.power >= s.contact + 6 && s.power >= 24) return '거포형 슬러거';
+      if (s.contact >= 24 && s.eye >= 23) return '정교한 출루 머신';
+      if (s.speed >= 24 && s.fielding >= 22) return '호타준족 유틸리티';
+      if (s.contact >= 25 && s.power >= 23 && s.speed >= 20) return '5툴 플레이어';
+      if (s.fielding >= 26) return '수비 스페셜리스트';
+      return '밸런스형 타자';
+    }
+
+    function getPitcherArchetype(s) {
+      if (s.velocity >= 26 && s.stuff >= 22) return '강속구 파이어볼러';
+      if (s.control >= 26 && s.mental >= 21) return '정밀 제구파';
+      if (s.stamina >= 28) return '이닝이터 선발형';
+      if (s.stuff >= 25) return '구위 압도형';
+      return '밸런스형 투수';
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    const createState = {
+      role: 'pitcher',
+      hand: 'RR',
+      pos: '3B',
+      armAngle: 35,
+      stats: { velocity: 15, stuff: 15, control: 15, stamina: 15, mental: 15 },
+      pitches: { fourseam: 45, slider: 35, changeup: 20 }
+    };
+
+    let player = null;
+    let postSeasonQueue = [];
+
+    function getStatDefs(role) {
+      return role === 'pitcher' ? PITCHER_STATS : BATTER_STATS;
+    }
+
+    function getPitcherRole() {
+      return player.stats.stamina >= 40 ? 'SP' : 'RP';
+    }
+
+    function addLog(msg) {
+      if (!player) return;
+      player.logs.unshift({ year: player.year, age: player.age, msg });
+      if (player.logs.length > 60) player.logs.pop();
+    }
+
+    // =========================================================================
+    // 4. CHARACTER CREATION UI & LOGIC
+    // =========================================================================
+    function initCreationUI() {
+      const teamSel = document.getElementById('inp-team');
+      teamSel.innerHTML = KBO_TEAMS.map(t => `<option value="${t}">${t}</option>`).join('');
+      teamSel.value = 'KIA 타이거즈';
+
+      document.getElementById('inp-name').addEventListener('input', validateCreation);
+      document.getElementById('inp-number').addEventListener('input', validateCreation);
+
+      document.getElementById('btn-role-pitcher').addEventListener('click', () => setCreationRole('pitcher'));
+      document.getElementById('btn-role-batter').addEventListener('click', () => setCreationRole('batter'));
+
+      document.getElementById('inp-hand').addEventListener('change', (e) => {
+        createState.hand = e.target.value;
+        renderPositionSelect();
+      });
+
+      document.getElementById('inp-pos').addEventListener('change', (e) => {
+        createState.pos = e.target.value;
+      });
+
+      document.getElementById('inp-arm-angle').addEventListener('input', (e) => {
+        createState.armAngle = parseInt(e.target.value, 10);
+        handleArmAngleChange();
+      });
+
+      document.getElementById('btn-reset-stats').addEventListener('click', () => {
+        resetCreationStats();
+        renderCreationStats();
+        validateCreation();
+      });
+
+      document.getElementById('btn-random-preset').addEventListener('click', applyRandomPreset);
+      document.getElementById('btn-start-career').addEventListener('click', startCareer);
+
+      setCreationRole('pitcher');
+      renderPositionSelect();
+      handleArmAngleChange();
+    }
+
+    function setCreationRole(role) {
+      createState.role = role;
+      const btnP = document.getElementById('btn-role-pitcher');
+      const btnB = document.getElementById('btn-role-batter');
+
+      if (role === 'pitcher') {
+        btnP.className = 'py-2.5 rounded-xl text-sm font-extrabold border transition bg-sky-500/20 border-sky-400 text-sky-300 shadow-md shadow-sky-500/10';
+        btnB.className = 'py-2.5 rounded-xl text-sm font-extrabold border transition bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200';
+      } else {
+        btnB.className = 'py-2.5 rounded-xl text-sm font-extrabold border transition bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-md shadow-emerald-500/10';
+        btnP.className = 'py-2.5 rounded-xl text-sm font-extrabold border transition bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200';
+      }
+
+      document.getElementById('wrap-batter-pos').classList.toggle('hidden', role !== 'batter');
+      document.getElementById('wrap-pitcher-note').classList.toggle('hidden', role !== 'pitcher');
+      document.getElementById('panel-create-pitcher').classList.toggle('hidden', role !== 'pitcher');
+      document.getElementById('panel-create-batter').classList.toggle('hidden', role !== 'batter');
+
+      resetCreationStats();
+      renderCreationStats();
+      if (role === 'pitcher') {
+        renderPitchCatalog();
+        renderSelectedPitches();
+      }
+      validateCreation();
+    }
+
+    function resetCreationStats() {
+      const defs = getStatDefs(createState.role);
+      createState.stats = {};
+      defs.forEach(d => { createState.stats[d.key] = 15; });
+    }
+
+    function renderPositionSelect() {
+      const isLeftThrow = createState.hand.startsWith('L');
+      const allowed = ALL_POSITIONS.filter(p => !isLeftThrow || p.leftAllowed);
+      const posSel = document.getElementById('inp-pos');
+      posSel.innerHTML = allowed.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      if (!allowed.some(p => p.id === createState.pos)) {
+        createState.pos = allowed[0].id;
+      }
+      posSel.value = createState.pos;
+      document.getElementById('pos-limit-note').classList.toggle('hidden', !isLeftThrow);
+    }
+
+    function renderCreationStats() {
+      const defs = getStatDefs(createState.role);
+      const used = Object.values(createState.stats).reduce((a, b) => a + b, 0) - 75;
+      const remain = 25 - used;
+
+      const remainBadge = document.getElementById('create-stat-remain');
+      remainBadge.textContent = `남은 포인트: ${remain}`;
+      remainBadge.className = remain === 0
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-sky-500/15 text-sky-300 border border-sky-500/30';
+
+      const container = document.getElementById('create-stats-list');
+      container.innerHTML = defs.map(d => {
+        const val = createState.stats[d.key];
+        const pct = ((val - 15) / 25) * 100;
+        return `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-extrabold text-white">${d.label}</span>
+                <span class="text-[11px] text-slate-400 ml-1.5">${d.desc}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustCreateStat('${d.key}', -5)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">-5</button>
+                <button type="button" onclick="adjustCreateStat('${d.key}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">-</button>
+                <span class="w-8 text-center text-sm font-black text-sky-300 tabular-nums">${val}</span>
+                <button type="button" onclick="adjustCreateStat('${d.key}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">+</button>
+                <button type="button" onclick="adjustCreateStat('${d.key}', 5)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">+5</button>
+              </div>
+            </div>
+            <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="stat-bar-fill h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full" style="width:${clamp(pct, 5, 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const arch = createState.role === 'pitcher'
+        ? getPitcherArchetype(createState.stats)
+        : getBatterArchetype(createState.stats);
+      document.getElementById('create-archetype-pill').textContent = `유형: ${arch}`;
+      const bTag = document.getElementById('batter-preview-tag');
+      if (bTag) bTag.textContent = arch;
+    }
+
+    window.adjustCreateStat = function(key, delta) {
+      const used = Object.values(createState.stats).reduce((a, b) => a + b, 0) - 75;
+      const remain = 25 - used;
+      const cur = createState.stats[key];
+      let next = cur + delta;
+      if (delta > 0) next = Math.min(40, cur + Math.min(delta, remain));
+      else next = Math.max(15, next);
+      createState.stats[key] = next;
+      renderCreationStats();
+      validateCreation();
+    };
+
+    function handleArmAngleChange() {
+      const angle = createState.armAngle;
+      const zone = getArmZone(angle);
+      const sign = angle > 0 ? '+' : '';
+      document.getElementById('arm-zone-badge').textContent = `${zone.name} (${sign}${angle}°)`;
+      document.getElementById('arm-zone-desc').textContent = zone.desc;
+
+      // Update SVG arm line & ball
+      const rad = (angle * Math.PI) / 180;
+      const sx = 122, sy = 95, len = 62;
+      const ex = sx + Math.cos(rad) * len;
+      const ey = sy - Math.sin(rad) * len;
+      const armLine = document.getElementById('svg-arm-line');
+      armLine.setAttribute('x2', ex.toFixed(1));
+      armLine.setAttribute('y2', ey.toFixed(1));
+      const ball = document.getElementById('svg-ball');
+      ball.setAttribute('cx', ex.toFixed(1));
+      ball.setAttribute('cy', ey.toFixed(1));
+      document.getElementById('svg-angle-text').textContent = `${sign}${angle}°`;
+
+      // Remove newly blocked pitches
+      let removed = [];
+      Object.keys(createState.pitches).forEach(pid => {
+        if (zone.blocked.includes(pid)) {
+          delete createState.pitches[pid];
+          const pInfo = PITCH_CATALOG.find(p => p.id === pid);
+          if (pInfo) removed.push(pInfo.name);
+        }
+      });
+      if (removed.length > 0) {
+        showToast(`팔 각도 제한으로 해제됨: ${removed.join(', ')}`, 'warn');
+      }
+
+      renderPitchCatalog();
+      renderSelectedPitches();
+      validateCreation();
+    }
+
+    function renderPitchCatalog() {
+      const zone = getArmZone(createState.armAngle);
+      const selectedIds = Object.keys(createState.pitches);
+      const catalogEl = document.getElementById('create-pitch-catalog');
+
+      catalogEl.innerHTML = PITCH_CATALOG.map(p => {
+        const isBlocked = zone.blocked.includes(p.id);
+        const isSelected = selectedIds.includes(p.id);
+        let cls = 'px-2.5 py-2 rounded-xl border text-xs font-bold text-left transition flex items-center justify-between gap-1 ';
+        if (isBlocked) {
+          cls += 'bg-slate-950/60 border-slate-800/70 text-slate-600 cursor-not-allowed line-through';
+        } else if (isSelected) {
+          cls += 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-sm shadow-sky-500/20';
+        } else {
+          cls += 'bg-slate-900 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white';
+        }
+        return `
+          <button type="button" ${isBlocked ? 'disabled' : `onclick="toggleCreatePitch('${p.id}')"`} class="${cls}">
+            <span class="truncate">${p.name}</span>
+            <span class="text-[10px] opacity-75 shrink-0">${p.group}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleCreatePitch = function(pid) {
+      const ids = Object.keys(createState.pitches);
+      if (ids.includes(pid)) {
+        delete createState.pitches[pid];
+      } else {
+        if (ids.length >= 3) {
+          showToast('초기 구종은 최대 3개까지만 선택할 수 있습니다.', 'warn');
+          return;
+        }
+        const pInfo = PITCH_CATALOG.find(p => p.id === pid);
+        const minPt = pInfo.family === 'fastball' ? 20 : 15;
+        const used = Object.values(createState.pitches).reduce((a, b) => a + b, 0);
+        const remain = Math.max(0, 100 - used);
+        createState.pitches[pid] = Math.min(remain, minPt);
+      }
+      renderPitchCatalog();
+      renderSelectedPitches();
+      validateCreation();
+    };
+
+    function renderSelectedPitches() {
+      const ids = Object.keys(createState.pitches);
+      const used = Object.values(createState.pitches).reduce((a, b) => a + b, 0);
+      const remain = 100 - used;
+
+      document.getElementById('create-pitch-count').textContent = `구종: ${ids.length}/3`;
+      const remEl = document.getElementById('create-pitch-remain');
+      remEl.textContent = `남은 포인트: ${remain}`;
+      remEl.className = remain === 0
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums bg-sky-500/15 text-sky-300 border border-sky-500/30';
+
+      const container = document.getElementById('create-selected-pitches');
+      if (ids.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500 text-center py-4 bg-slate-900/60 rounded-xl border border-dashed border-slate-800">아래 목록에서 2~3개 구종을 선택하세요. (직구 계열 1개 필수)</div>`;
+        return;
+      }
+
+      container.innerHTML = ids.map(pid => {
+        const p = PITCH_CATALOG.find(x => x.id === pid);
+        const val = createState.pitches[pid];
+        const minReq = p.family === 'fastball' ? 20 : 15;
+        const ok = val >= minReq;
+        return `
+          <div class="bg-slate-900/90 border ${ok ? 'border-slate-800' : 'border-rose-500/50'} rounded-xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                ${p.name}
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${p.group}</span>
+              </div>
+              <div class="text-[10px] ${ok ? 'text-slate-400' : 'text-rose-400 font-bold'} mt-0.5">최소 ${minReq}pt 필요</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="adjustCreatePitch('${pid}', -5)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">-5</button>
+              <button type="button" onclick="adjustCreatePitch('${pid}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">-</button>
+              <span class="w-8 text-center text-sm font-black text-sky-300 tabular-nums">${val}</span>
+              <button type="button" onclick="adjustCreatePitch('${pid}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">+</button>
+              <button type="button" onclick="adjustCreatePitch('${pid}', 5)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">+5</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.adjustCreatePitch = function(pid, delta) {
+      const used = Object.values(createState.pitches).reduce((a, b) => a + b, 0);
+      const remain = 100 - used;
+      const cur = createState.pitches[pid];
+      let next = cur + delta;
+      if (delta > 0) next = Math.min(80, cur + Math.min(delta, remain));
+      else next = Math.max(0, next);
+      createState.pitches[pid] = next;
+      renderSelectedPitches();
+      validateCreation();
+    };
+
+    function validateCreation() {
+      const name = document.getElementById('inp-name').value.trim();
+      const usedStats = Object.values(createState.stats).reduce((a, b) => a + b, 0) - 75;
+      const remainStats = 25 - usedStats;
+
+      let err = '';
+      if (!name) {
+        err = '선수 이름을 입력해 주세요.';
+      } else if (remainStats !== 0) {
+        err = `자유 스탯 포인트 ${remainStats}점을 모두 배분해 주세요.`;
+      } else if (createState.role === 'pitcher') {
+        const ids = Object.keys(createState.pitches);
+        const usedP = Object.values(createState.pitches).reduce((a, b) => a + b, 0);
+        const hasFastball = ids.some(id => PITCH_CATALOG.find(p => p.id === id).family === 'fastball');
+        const allMinOk = ids.every(id => {
+          const p = PITCH_CATALOG.find(x => x.id === id);
+          return createState.pitches[id] >= (p.family === 'fastball' ? 20 : 15);
+        });
+        if (ids.length < 2 || ids.length > 3) err = '초기 구종은 2~3개를 선택해야 합니다.';
+        else if (!hasFastball) err = '직구 계열 구종을 최소 1개 포함해야 합니다.';
+        else if (!allMinOk) err = '각 구종의 최소 포인트(직구 20pt, 변화구 15pt)를 충족해 주세요.';
+        else if (usedP !== 100) err = `구종 포인트 100점을 정확히 배분해 주세요. (현재 ${usedP}pt)`;
+      }
+
+      const msgEl = document.getElementById('create-validation-msg');
+      const btn = document.getElementById('btn-start-career');
+      if (err) {
+        msgEl.textContent = err;
+        msgEl.className = 'text-amber-400 mt-0.5 font-medium';
+        btn.disabled = true;
+      } else {
+        msgEl.textContent = '모든 스카우팅 설정 완료! 바로 고교 3학년 시즌을 시작할 수 있습니다.';
+        msgEl.className = 'text-emerald-400 mt-0.5 font-bold';
+        btn.disabled = false;
+      }
+    }
+
+    function applyRandomPreset() {
+      resetCreationStats();
+      const defs = getStatDefs(createState.role);
+      let rem = 25;
+      while (rem > 0) {
+        const pick = defs[Math.floor(Math.random() * defs.length)].key;
+        if (createState.stats[pick] < 40) {
+          createState.stats[pick]++;
+          rem--;
+        }
+      }
+      renderCreationStats();
+
+      if (createState.role === 'pitcher') {
+        const angles = [65, 40, 20, -5, -40];
+        createState.armAngle = angles[Math.floor(Math.random() * angles.length)];
+        document.getElementById('inp-arm-angle').value = createState.armAngle;
+
+        const zone = getArmZone(createState.armAngle);
+        const avail = PITCH_CATALOG.filter(p => !zone.blocked.includes(p.id));
+        const fbs = avail.filter(p => p.family === 'fastball');
+        const others = avail.filter(p => p.family !== 'fastball');
+
+        const fb = fbs[Math.floor(Math.random() * fbs.length)];
+        const count = Math.random() < 0.65 ? 3 : 2;
+        const shuffledOthers = [...others].sort(() => Math.random() - 0.5).slice(0, count - 1);
+
+        createState.pitches = {};
+        if (count === 2) {
+          createState.pitches[fb.id] = 55;
+          createState.pitches[shuffledOthers[0].id] = 45;
+        } else {
+          createState.pitches[fb.id] = 45;
+          createState.pitches[shuffledOthers[0].id] = 30;
+          createState.pitches[shuffledOthers[1].id] = 25;
+        }
+        handleArmAngleChange();
+      }
+      validateCreation();
+      showToast('랜덤 유망주 프로필이 적용되었습니다!', 'info');
+    }
+
+    function startCareer() {
+      const name = document.getElementById('inp-name').value.trim() || '김도영';
+      const number = clamp(parseInt(document.getElementById('inp-number').value, 10) || 5, 0, 99);
+      const favTeam = document.getElementById('inp-team').value;
+
+      player = {
+        name,
+        number,
+        favoriteTeam: favTeam,
+        team: '무소속',
+        originalTeam: null,
+        teamsPlayed: [],
+        isOneClubMan: true,
+        role: createState.role,
+        hand: createState.hand,
+        pos: createState.pos,
+        armAngle: createState.armAngle,
+        stats: { ...createState.stats },
+        pitches: createState.role === 'pitcher' ? { ...createState.pitches } : {},
+        year: 2026,
+        age: 19,
+        league: '고교리그',
+        draftRound: null,
+        militaryStatus: '미필', // 미필 | 상무 | 현역 | 군필 | 면제(올림픽)
+        militaryYearsLeft: 0,
+        preMilitaryLeague: '2군',
+        kbo1Years: 0,
+        yearsSinceLastFA: 0,
+        hasDoneFirstFA: false,
+        // Financial & Self-Investment state (unit: 만 원)
+        cash: 0,
+        totalEarnings: 0,
+        signingBonus: 0,
+        salaryEarnings: 0,
+        faEarnings: 0,
+        currentSalary: 3000,
+        faYearsLeft: 0,
+        faAnnualSalary: 0,
+        totalDonations: 0,
+        usedAcademyThisOffseason: false,
+        appliedSangmuThisOffseason: false,
+        statPoints: 0,
+        pitchPoints: 0,
+        history: [],
+        logs: []
+      };
+
+      addLog(`${player.year}년, 19세 고교 3학년(무소속) 유망주 ${player.name} 선수의 커리어가 시작됩니다.`);
+
+      document.getElementById('view-create').classList.add('hidden');
+      document.getElementById('view-dashboard').classList.remove('hidden');
+      renderDashboard();
+    }
+
+    // =========================================================================
+    // 5. SIMULATION ENGINE (v4)
+    // =========================================================================
+    function evaluatePitchArsenal() {
+      const ids = Object.keys(player.pitches);
+      const count = ids.length;
+      const vals = Object.values(player.pitches);
+      // Diminishing returns on single-pitch proficiency (sqrt scaling)
+      const avgQuality = vals.reduce((acc, v) => acc + Math.sqrt(Math.max(1, v)), 0) / Math.max(1, count);
+
+      const families = new Set(ids.map(id => PITCH_CATALOG.find(p => p.id === id).family));
+      const hasTunneling = families.has('fastball') && families.has('breaking') && families.has('offspeed');
+      const tunnelingBonus = hasTunneling ? 0.55 : 0;
+
+      let diversityBonus = 0;
+      if (count === 3) diversityBonus = 0.25;
+      else if (count === 4) diversityBonus = 0.65;
+      else if (count >= 5) diversityBonus = 1.05;
+
+      const isSP = getPitcherRole() === 'SP';
+      const starterPenalty = (isSP && count <= 2) ? 0.75 : 0;
+      const hasUpshoot = ids.includes('upshoot');
+
+      return { count, avgQuality, hasTunneling, tunnelingBonus, diversityBonus, starterPenalty, hasUpshoot };
+    }
+
+    function simBatterSeason(league, diff) {
+      const s = player.stats;
+      const effCon = s.contact - diff;
+      const effPow = s.power - diff;
+      const effEye = s.eye - diff;
+      const effSpd = s.speed - diff;
+      const effFld = s.fielding - diff;
+
+      let g = 0, pa = 0;
+      if (league === '고교리그') {
+        g = Math.round(clamp(22 + randNorm(0, 2), 18, 28));
+        pa = Math.round(g * 4.2);
+      } else if (league.startsWith('2군')) {
+        g = Math.round(clamp(78 + s.fielding * 0.25 + randNorm(0, 5), 65, 102));
+        pa = Math.round(g * 4.1);
+      } else {
+        g = Math.round(clamp(108 + s.fielding * 0.45 + randNorm(0, 7), 85, 144));
+        pa = Math.round(g * 4.25);
+      }
+
+      const bbRate = clamp(0.035 + effEye * 0.0021 + randNorm(0, 0.008), 0.02, 0.22);
+      const kRate = clamp(0.32 - effCon * 0.0026 - effEye * 0.0008 + randNorm(0, 0.012), 0.05, 0.38);
+
+      const bb = Math.round(pa * bbRate);
+      const ab = Math.max(1, pa - bb);
+      const so = Math.round(ab * kRate);
+
+      const avg = clamp(0.165 + effCon * 0.00265 + effSpd * 0.00045 + randNorm(0, 0.011), 0.120, 0.415);
+      const h = Math.round(ab * avg);
+
+      const hrRate = clamp(0.004 + Math.max(0, effPow - 10) * 0.00145 + randNorm(0, 0.005), 0.0, 0.115);
+      const hr = Math.min(h, Math.round(ab * hrRate));
+
+      const iso = clamp(hrRate * 3.1 + Math.max(0, effPow) * 0.0020 + effSpd * 0.0005 + randNorm(0, 0.014), 0.035, 0.360);
+      const slg = clamp(avg + iso, avg, 0.780);
+      const obp = clamp((h + bb) / pa, avg, 0.520);
+      const ops = obp + slg;
+
+      const rbi = Math.round(hr * 1.9 + (h - hr) * (0.28 + effPow * 0.002) + randNorm(0, 4));
+      const sb = Math.max(0, Math.round((Math.max(0, effSpd - 15) * 0.65 + randNorm(0, 2.5)) * (g / 130)));
+      const errors = Math.max(0, Math.round((24 - effFld * 0.24 + randNorm(0, 2.2)) * (g / 135)));
+
+      const offWar = ((ops - 0.720) / 0.052) * (pa / 550);
+      const bsrWar = (sb * 0.045);
+      const defWar = ((effFld - 40) * 0.035) * (g / 135);
+      const war = parseFloat(clamp(offWar + bsrWar + defWar, -2.5, 11.5).toFixed(1));
+
+      let notes = [`타율 ${avg.toFixed(3)}, OPS ${ops.toFixed(3)}, ${hr}홈런 ${rbi}타점을 기록했습니다.`];
+      if (hr >= 25) notes.push(`압도적인 파워(${s.power})로 리그를 대표하는 거포로 자리매김했습니다.`);
+      if (bbRate >= 0.13) notes.push(`뛰어난 선구안(${s.eye})으로 높은 출루율(${obp.toFixed(3)})을 유지했습니다.`);
+      if (sb >= 20) notes.push(`빠른 주루(${s.speed})로 ${sb}도루를 성공시키며 상대 배터리를 흔들었습니다.`);
+      if (errors <= 5 && g >= 100) notes.push(`안정적인 수비(${s.fielding})로 단 ${errors}실책만 범하며 팀 수비를 이끌었습니다.`);
+
+      return {
+        stats: { g, pa, ab, h, hr, rbi, bb, so, sb, errors, avg, obp, slg, ops, war },
+        report: notes.join(' ')
+      };
+    }
+
+    function simPitcherSeason(league, diff) {
+      const s = player.stats;
+      const zone = getArmZone(player.armAngle);
+      const arsenal = evaluatePitchArsenal();
+      const isSP = getPitcherRole() === 'SP';
+
+      const effVel = s.velocity - diff;
+      const effStf = s.stuff - diff;
+      const effCtl = s.control - diff;
+      const effMnt = s.mental - diff;
+
+      // Innings & Games (Stamina ONLY affects innings/games, NEVER dilutes RP ERA)
+      let ip = 0, games = 0;
+      if (league === '고교리그') {
+        games = isSP ? 12 : 18;
+        ip = isSP ? Math.round(clamp(48 + s.stamina * 0.45 + randNorm(0, 4), 35, 85)) : Math.round(clamp(28 + s.stamina * 0.25, 20, 48));
+      } else if (league.startsWith('2군')) {
+        games = isSP ? 20 : 42;
+        ip = isSP ? Math.round(clamp(85 + s.stamina * 0.65 + randNorm(0, 6), 65, 135)) : Math.round(clamp(45 + s.stamina * 0.3, 35, 70));
+      } else {
+        games = isSP
+          ? Math.round(clamp(22 + s.stamina * 0.12 + randNorm(0, 1.5), 18, 32))
+          : Math.round(clamp(48 + s.stamina * 0.35 + randNorm(0, 3.5), 42, 74));
+        ip = isSP
+          ? Math.round(clamp(95 + s.stamina * 1.2 + randNorm(0, 7), 80, 210))
+          : Math.round(clamp(46 + s.stamina * 0.45 + randNorm(0, 3.5), 40, 82));
+      }
+
+      const maxVel = parseFloat(clamp(134 + s.velocity * 0.26 + (zone.name === '언더핸드' ? -7 : zone.name === '사이드암' ? -3 : 0) + randNorm(0, 0.6), 124, 164).toFixed(1));
+
+      let k9, bb9, h9, hr9, era;
+
+      if (isSP) {
+        // Starter Formula
+        k9 = clamp(3.6 + effVel * 0.058 + effStf * 0.062 + arsenal.avgQuality * 0.20 + arsenal.diversityBonus * 0.95 + arsenal.tunnelingBonus * 0.85 + zone.kBonus + (arsenal.hasUpshoot ? 0.55 : 0) + randNorm(0, 0.28), 2.5, 14.8);
+        bb9 = clamp(6.6 - effCtl * 0.068 + randNorm(0, 0.24), 0.8, 8.8);
+        h9 = clamp(11.4 - effStf * 0.056 - effVel * 0.022 - zone.deception * 1.5 - arsenal.diversityBonus * 0.80 - arsenal.tunnelingBonus * 0.55 + arsenal.starterPenalty * 0.95 + randNorm(0, 0.28), 4.2, 14.0);
+        hr9 = clamp(1.65 - effStf * 0.012 - effCtl * 0.006 - arsenal.tunnelingBonus * 0.22 + arsenal.starterPenalty * 0.28 + randNorm(0, 0.10), 0.15, 2.8);
+
+        const fip = (13 * hr9 + 3 * bb9 - 2 * k9) / 9 + 3.15;
+        const mentalAdj = (42 - effMnt) * 0.022;
+        era = clamp(fip + mentalAdj + arsenal.starterPenalty * 0.65 + randNorm(0, 0.18), 1.05, 8.90);
+      } else {
+        // Reliever Formula: Heavy weight on Velocity, Stuff, Mental. ZERO stamina dilution, ZERO 2-pitch penalty.
+        k9 = clamp(4.0 + effVel * 0.082 + effStf * 0.078 + arsenal.avgQuality * 0.16 + arsenal.diversityBonus * 0.45 + arsenal.tunnelingBonus * 0.45 + zone.kBonus + (arsenal.hasUpshoot ? 0.6 : 0) + randNorm(0, 0.28), 3.0, 16.0);
+        bb9 = clamp(6.8 - effCtl * 0.072 + randNorm(0, 0.24), 0.8, 9.0);
+        h9 = clamp(11.6 - effVel * 0.048 - effStf * 0.068 - zone.deception * 1.5 - arsenal.diversityBonus * 0.35 - arsenal.tunnelingBonus * 0.30 + randNorm(0, 0.26), 3.8, 14.0);
+        hr9 = clamp(1.55 - effVel * 0.008 - effStf * 0.013 - effCtl * 0.005 + randNorm(0, 0.09), 0.10, 2.6);
+
+        const powerScore = (effVel * 0.44 + effStf * 0.42 + effMnt * 0.14);
+        const fip = (13 * hr9 + 3 * bb9 - 2 * k9) / 9 + 3.05;
+        const powerBonus = (powerScore - 36) * -0.042;
+        era = clamp(fip + powerBonus + randNorm(0, 0.16), 0.85, 8.90);
+      }
+
+      const whip = clamp((h9 + bb9) / 9, 0.62, 2.25);
+      const er = Math.round((era * ip) / 9);
+      const hitsAllowed = Math.round((h9 * ip) / 9);
+      const so = Math.round((k9 * ip) / 9);
+      const bb = Math.round((bb9 * ip) / 9);
+
+      let w = 0, l = 0, sv = 0, hld = 0;
+      if (isSP) {
+        const winRate = clamp(0.5 + (4.20 - era) * 0.13, 0.12, 0.86);
+        const decisions = Math.round(games * 0.72);
+        w = Math.round(decisions * winRate);
+        l = Math.max(0, decisions - w);
+      } else {
+        // Realistic Reliever W / L / SV / HLD
+        w = Math.round(clamp(1.2 + (4.2 - era) * 0.75 + randNorm(0, 1.1), 0, 7));
+        if (era <= 2.90) {
+          l = Math.round(clamp(1.5 + (era - 1.5) * 0.8 + randNorm(0, 0.6), 0, 3));
+        } else if (era < 4.80) {
+          l = Math.round(clamp(3.0 + (era - 2.9) * 1.4 + randNorm(0, 0.9), 2, 6));
+        } else {
+          l = Math.round(clamp(6.0 + (era - 4.8) * 1.6 + randNorm(0, 1.0), 6, 11));
+        }
+
+        const scale = games / 62;
+        if (era <= 2.75) {
+          sv = Math.round(clamp((36 + (2.75 - era) * 7.5 + randNorm(0, 2.5)) * scale, 18, 48));
+          hld = Math.round(clamp(randNorm(2, 1.5), 0, 5));
+        } else if (era <= 3.85) {
+          hld = Math.round(clamp((22 + (3.85 - era) * 10.5 + randNorm(0, 2.5)) * scale, 12, 38));
+          sv = Math.round(clamp(randNorm(2.5, 1.5), 0, 6));
+        } else {
+          hld = Math.round(clamp((6 + (4.8 - era) * 4 + randNorm(0, 2)) * scale, 0, 12));
+          sv = 0;
+        }
+      }
+
+      const war = parseFloat((((4.65 - era) * (ip / 9) * (isSP ? 0.125 : 0.165)) + (k9 - 6.5) * 0.08 * (ip / 100)).toFixed(1));
+
+      let notes = [`최고 구속 ${maxVel}km/h, K/9 ${k9.toFixed(1)} · BB/9 ${bb9.toFixed(1)}을 기록했습니다.`];
+      if (!isSP && era <= 2.50) notes.push(`압도적인 구속(${s.velocity})·구위(${s.stuff})를 앞세워 리그 최정상급 불펜으로 군림했습니다.`);
+      if (isSP && arsenal.starterPenalty > 0) notes.push(`선발 2구종 운용으로 타순 간파 페널티가 적용되었습니다.`);
+      if (arsenal.hasTunneling) notes.push(`직구·브레이킹·오프스피드 3계열 터널링 시너지가 발동했습니다.`);
+      if (arsenal.count >= 4) notes.push(`${arsenal.count}구종 팔색조 볼 배합 보너스가 피안타 억제에 크게 기여했습니다.`);
+      if (arsenal.hasUpshoot) notes.push(`언더핸드 전용 [업슛]으로 하이존 헛스윙을 다수 유도했습니다.`);
+
+      return {
+        stats: { g: games, ip, er, hAllowed: hitsAllowed, w, l, sv, hld, so, bb, era, whip, k9, bb9, maxVel, war },
+        report: notes.join(' ')
+      };
+    }
+
+    function applyAgingCurve(age) {
+      const lines = [];
+      if (age < 32) return lines;
+
+      const defs = getStatDefs(player.role);
+      let statMin = 1, statMax = 2;
+      if (age >= 38) { statMin = 4; statMax = 7; }
+      else if (age >= 35) { statMin = 2; statMax = 4; }
+
+      const statDrops = [];
+      defs.forEach(d => {
+        // Physical stats drop faster than mental/eye
+        const isMental = d.key === 'mental' || d.key === 'eye' || d.key === 'control';
+        let drop = Math.floor(statMin + Math.random() * (statMax - statMin + 1));
+        if (isMental) drop = Math.max(0, drop - 1);
+        if (drop > 0 && player.stats[d.key] > 10) {
+          const actual = Math.min(drop, player.stats[d.key] - 10);
+          player.stats[d.key] -= actual;
+          if (actual > 0) statDrops.push(`${d.label} -${actual}`);
+        }
+      });
+      if (statDrops.length > 0) lines.push(`기본 스탯 하락: ${statDrops.join(', ')}`);
+
+      // Pitcher pitch proficiency aging starting at age 33
+      if (player.role === 'pitcher' && age >= 33) {
+        const pMin = age >= 38 ? 3 : 1;
+        const pMax = age >= 38 ? 5 : 2;
+        const pDrops = [];
+        Object.keys(player.pitches).forEach(pid => {
+          const pInfo = PITCH_CATALOG.find(p => p.id === pid);
+          const velDep = (pInfo.family === 'fastball' || pid === 'slider' || pid === 'splitter') ? 1 : 0;
+          const drop = Math.floor(pMin + Math.random() * (pMax - pMin + 1)) + (age >= 36 ? velDep : 0);
+          const actual = Math.min(drop, Math.max(0, player.pitches[pid] - 10));
+          player.pitches[pid] -= actual;
+          if (actual > 0) pDrops.push(`${pInfo.name} -${actual}`);
+        });
+        if (pDrops.length > 0) lines.push(`구종 숙련도 하락: ${pDrops.join(', ')}`);
+      }
+
+      return lines;
+    }
+
+    // =========================================================================
+    // 6. MAIN SEASON LOOP & EVENT QUEUE
+    // =========================================================================
+    function simulateSeason() {
+      if (!player) return;
+
+      // Enforce forced active military at age 28 if unresolved
+      if (player.age >= 28 && player.militaryStatus === '미필') {
+        player.militaryStatus = '현역';
+        player.militaryYearsLeft = 2;
+        player.preMilitaryLeague = player.league;
+        addLog('만 28세 병역 미해결로 현역 강제 입대 처리되었습니다.');
+        showToast('만 28세 도달로 현역 입대가 자동 진행됩니다.', 'warn');
+      }
+
+      const seasonYear = player.year;
+      const seasonAge = player.age;
+      const curLeague = player.militaryStatus === '상무' ? '2군(상무)' : (player.militaryStatus === '현역' ? '현역복무' : player.league);
+      const teamLabel = curLeague === '고교리그' ? '무소속' : (curLeague === '2군(상무)' ? '상무' : (curLeague === '현역복무' ? '현역 복무' : player.team));
+
+      let rec = null;
+      let scoutingText = '';
+      let earnedStatPts = 0;
+      let earnedPitchPts = 0;
+      let earnedMoney = 0;
+      let movementMsg = null;
+      let movementType = 'info';
+
+      postSeasonQueue = [];
+      player.usedAcademyThisOffseason = false;
+      player.appliedSangmuThisOffseason = false;
+
+      if (curLeague === '현역복무') {
+        rec = { year: seasonYear, age: seasonAge, team: teamLabel, league: curLeague, isBlank: true, war: 0 };
+        player.history.push(rec);
+        player.militaryYearsLeft--;
+        scoutingText = '현역 군 복무 기간으로 공식 경기 출장 기록 및 훈련 포인트 지급이 없습니다.';
+
+        if (player.militaryYearsLeft <= 0) {
+          player.militaryStatus = '군필';
+          player.league = player.preMilitaryLeague;
+          Object.keys(player.stats).forEach(k => {
+            player.stats[k] = Math.max(10, player.stats[k] - 2);
+          });
+          movementMsg = `🎖️ 현역 만기 전역! ${player.team} (${player.league})에 복귀했습니다. (경기 감각 저하: 전 스탯 -2)`;
+          movementType = 'warn';
+          addLog(`현역 만기 전역 후 ${player.team} (${player.league}) 복귀.`);
+        } else {
+          movementMsg = `현역 복무 중 (남은 복무 기간: ${player.militaryYearsLeft}시즌)`;
+        }
+      } else {
+        // Active Play Season
+        const diff = curLeague === '고교리그' ? -26 : (curLeague.startsWith('2군') ? -18 : 0);
+        const sim = player.role === 'pitcher' ? simPitcherSeason(curLeague, diff) : simBatterSeason(curLeague, diff);
+
+        rec = { year: seasonYear, age: seasonAge, team: teamLabel, league: curLeague, isBlank: false, ...sim.stats };
+        player.history.push(rec);
+        scoutingText = sim.report;
+
+        // Points Earned
+        const ageMult = seasonAge < 25 ? 1.15 : (seasonAge < 30 ? 1.0 : (seasonAge < 34 ? 0.65 : 0.35));
+        earnedStatPts = Math.max(2, Math.round((4 + Math.max(0, rec.war) * 1.45) * ageMult));
+        earnedPitchPts = player.role === 'pitcher' ? 5 : 0; // 투수 구종 포인트 시즌당 5pt 고정 (상무 포함)
+
+        player.statPoints += earnedStatPts;
+        player.pitchPoints += earnedPitchPts;
+
+        // Annual Salary / FA Payout Settlement (Pro only, not High School or Sangmu)
+        if (curLeague === '1군' || curLeague === '2군') {
+          if (player.faYearsLeft > 0) {
+            earnedMoney = player.faAnnualSalary;
+            player.faEarnings += earnedMoney;
+            player.faYearsLeft--;
+          } else {
+            earnedMoney = player.currentSalary;
+            player.salaryEarnings += earnedMoney;
+            let nextSal = player.currentSalary;
+            if (curLeague === '1군') {
+              if (rec.war >= 5.0) nextSal = Math.round(nextSal * 1.55 + 12000);
+              else if (rec.war >= 3.0) nextSal = Math.round(nextSal * 1.35 + 6000);
+              else if (rec.war >= 1.5) nextSal = Math.round(nextSal * 1.2 + 2500);
+              else if (rec.war >= 0.3) nextSal = Math.round(nextSal * 1.08 + 500);
+              else nextSal = Math.round(nextSal * 0.85);
+            } else {
+              if (rec.war >= 2.0) nextSal = Math.round(nextSal + 1000);
+              else if (rec.war < 0.0) nextSal = Math.round(nextSal * 0.9);
+            }
+            player.currentSalary = clamp(Math.round(nextSal / 500) * 500, 3000, 150000);
+          }
+          player.cash += earnedMoney;
+          player.totalEarnings += earnedMoney;
+        }
+
+        // League Progression & Events
+        if (curLeague === '고교리그') {
+          // Determine Draft Round (1~10)
+          const score = rec.war + (getAvgStat(player.stats) - 20) * 0.15;
+          let round = 10;
+          if (score >= 4.2) round = 1;
+          else if (score >= 3.2) round = 2;
+          else if (score >= 2.4) round = 3;
+          else if (score >= 1.8) round = 4;
+          else if (score >= 1.3) round = 5;
+          else if (score >= 0.9) round = 6;
+          else if (score >= 0.5) round = 7;
+          else if (score >= 0.1) round = 8;
+          else if (score >= -0.3) round = 9;
+          else round = 10;
+
+          movementMsg = `🎓 고교 3학년 시즌 종료! 잠시 후 KBO 신인 드래프트 결과가 발표됩니다.`;
+          movementType = 'success';
+          postSeasonQueue.push(() => openDraftModal(round));
+        } else if (curLeague === '2군(상무)') {
+          player.militaryYearsLeft--;
+          if (player.militaryYearsLeft <= 0) {
+            player.militaryStatus = '군필';
+            const callup = rec.war >= 1.0 || player.preMilitaryLeague === '1군' || getAvgStat(player.stats) >= 28;
+            player.league = callup ? '1군' : '2군';
+            movementMsg = `🎖️ 상무 야구단 전역! ${player.team} ${player.league}으로 복귀합니다.`;
+            movementType = 'success';
+            addLog(`상무 야구단 전역 후 ${player.team} ${player.league} 합류.`);
+          } else {
+            movementMsg = `상무 야구단 복무 중 (남은 복무 기간: ${player.militaryYearsLeft}시즌)`;
+          }
+        } else if (curLeague === '2군') {
+          const avgS = getAvgStat(player.stats);
+          if (rec.war >= 1.0 || avgS >= 28 || (player.draftRound <= 2 && rec.war >= 0.3)) {
+            player.league = '1군';
+            const reason = rec.war >= 1.0 ? `2군 WAR ${rec.war.toFixed(1)} 활약` : (avgS >= 28 ? `평균 스탯 ${avgS.toFixed(1)} 도달` : `상위 라운드 유망주 콜업`);
+            movementMsg = `🚀 [1군 콜업 확정!] ${reason}으로 다음 시즌 KBO 1군 엔트리에 합류합니다!`;
+            movementType = 'success';
+            addLog(`KBO 1군 콜업 확정 (${reason}).`);
+          } else {
+            movementMsg = `2군 잔류 (콜업 기준: 2군 WAR 1.0+ 또는 평균 스탯 28.0+ · 현재 평균 ${avgS.toFixed(1)})`;
+            movementType = 'info';
+          }
+        } else if (curLeague === '1군') {
+          player.kbo1Years++;
+          if (player.hasDoneFirstFA) player.yearsSinceLastFA++;
+
+          // 4-Year Olympic Cycle Check (2028, 2032, 2036...)
+          if (seasonYear % 4 === 0 && player.militaryStatus === '미필' && rec.war >= 3.5) {
+            postSeasonQueue.push(() => openOlympicModal(seasonYear, rec.war));
+          }
+
+          // Demotion check
+          if (rec.war <= -0.8 && getAvgStat(player.stats) < 34) {
+            player.league = '2군';
+            movementMsg = `📉 1군 부진(WAR ${rec.war.toFixed(1)})으로 다음 시즌 2군으로 강등되었습니다.`;
+            movementType = 'warn';
+            addLog(`1군 부진으로 2군 강등.`);
+          }
+        }
+      }
+
+      // Aging Curve (Age 32+)
+      const agingLines = applyAgingCurve(seasonAge);
+
+      // Forced Retirement Checks
+      let forceRetireReason = null;
+      if (seasonAge >= 45) {
+        forceRetireReason = '만 45세 현역 최고령 상한에 도달하여 영예롭게 은퇴합니다.';
+      } else if (seasonAge >= 33 && !rec.isBlank) {
+        if (getAvgStat(player.stats) < 22) {
+          forceRetireReason = `에이징 커브로 평균 스탯이 ${getAvgStat(player.stats).toFixed(1)}까지 하락하여 구단 방출 및 은퇴 처리되었습니다.`;
+        } else if (curLeague === '2군' && rec.war < 0.0) {
+          forceRetireReason = `33세 이상 베테랑으로서 2군 경쟁력 상실(WAR ${rec.war.toFixed(1)})로 방출 및 은퇴 처리되었습니다.`;
+        }
+      }
+
+      if (forceRetireReason) {
+        postSeasonQueue = [() => triggerRetirement(forceRetireReason)];
+      } else {
+        // FA Eligibility Check (only if not retiring & not in military)
+        const faReady = player.militaryStatus !== '상무' && player.militaryStatus !== '현역' && (
+          (!player.hasDoneFirstFA && player.kbo1Years >= 8) ||
+          (player.hasDoneFirstFA && player.yearsSinceLastFA >= 4)
+        );
+        if (faReady) {
+          postSeasonQueue.push(() => openFAModal());
+        }
+      }
+
+      // Advance Calendar
+      player.year++;
+      player.age++;
+
+      openSeasonResultModal(rec, scoutingText, movementMsg, movementType, agingLines, earnedStatPts, earnedPitchPts, earnedMoney);
+    }
+
+    function processNextPopup() {
+      if (postSeasonQueue.length > 0) {
+        const nextFn = postSeasonQueue.shift();
+        nextFn();
+      } else {
+        renderDashboard();
+      }
+    }
+
+    // =========================================================================
+    // 7. MODALS (SEASON RESULT, DRAFT, OLYMPIC, MILITARY, FA, HOF)
+    // =========================================================================
+    function openSeasonResultModal(rec, scoutingText, movementMsg, movementType, agingLines, earnedStatPts, earnedPitchPts, earnedMoney = 0) {
+      document.getElementById('sr-subtitle').textContent = `${rec.year} SEASON · ${rec.age}세 · ${rec.team} (${rec.league})`;
+      document.getElementById('sr-title').textContent = rec.isBlank ? '현역 군 복무 시즌' : '시즌 종료 성적 리포트';
+      document.getElementById('sr-war-badge').textContent = rec.isBlank ? '복무 중' : `WAR ${rec.war.toFixed(1)}`;
+
+      const grid = document.getElementById('sr-stats-grid');
+      if (rec.isBlank) {
+        grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400 bg-slate-900/80 rounded-xl border border-slate-800">군 복무로 공식 경기 기록 없음</div>`;
+      } else if (player.role === 'pitcher') {
+        const items = [
+          { l: '경기(G)', v: rec.g },
+          { l: '이닝(IP)', v: rec.ip },
+          { l: '승-패', v: `${rec.w}-${rec.l}` },
+          { l: '세이브/홀드', v: `${rec.sv}/${rec.hld}` },
+          { l: '평균자책(ERA)', v: rec.era.toFixed(2) },
+          { l: 'WHIP', v: rec.whip.toFixed(2) },
+          { l: '탈삼진(SO)', v: rec.so },
+          { l: '최고구속', v: `${rec.maxVel}km` }
+        ];
+        grid.innerHTML = items.map(it => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] text-slate-400 font-semibold">${it.l}</div>
+            <div class="text-sm sm:text-base font-black text-white tabular-nums mt-0.5">${it.v}</div>
+          </div>
+        `).join('');
+      } else {
+        const items = [
+          { l: '경기(G)', v: rec.g },
+          { l: '타율(AVG)', v: rec.avg.toFixed(3) },
+          { l: '출루율(OBP)', v: rec.obp.toFixed(3) },
+          { l: 'OPS', v: rec.ops.toFixed(3) },
+          { l: '안타(H)', v: rec.h },
+          { l: '홈런(HR)', v: rec.hr },
+          { l: '타점(RBI)', v: rec.rbi },
+          { l: '도루(SB)', v: rec.sb }
+        ];
+        grid.innerHTML = items.map(it => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] text-slate-400 font-semibold">${it.l}</div>
+            <div class="text-sm sm:text-base font-black text-white tabular-nums mt-0.5">${it.v}</div>
+          </div>
+        `).join('');
+      }
+
+      const moveBox = document.getElementById('sr-movement-box');
+      if (movementMsg) {
+        const mStyles = {
+          success: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200',
+          warn: 'bg-amber-500/15 border-amber-500/40 text-amber-200',
+          info: 'bg-slate-900 border-slate-700 text-slate-300'
+        };
+        moveBox.className = `rounded-xl px-4 py-3 text-xs sm:text-sm font-bold border ${mStyles[movementType] || mStyles.info}`;
+        moveBox.textContent = movementMsg;
+        moveBox.classList.remove('hidden');
+      } else {
+        moveBox.classList.add('hidden');
+      }
+
+      document.getElementById('sr-scouting-text').textContent = scoutingText;
+
+      const agingBox = document.getElementById('sr-aging-box');
+      if (agingLines.length > 0) {
+        document.getElementById('sr-aging-text').innerHTML = agingLines.join('<br>');
+        agingBox.classList.remove('hidden');
+      } else {
+        agingBox.classList.add('hidden');
+      }
+
+      document.getElementById('sr-points-badges').innerHTML = `
+        <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-black">스탯 +${earnedStatPts}pt</span>
+        ${player.role === 'pitcher' ? `<span class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-black">구종 +${earnedPitchPts}pt (이월 가능)</span>` : ''}
+        ${earnedMoney > 0 ? `<span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-black">수입 +${formatKRW(earnedMoney)}</span>` : ''}
+      `;
+
+      document.getElementById('modal-season-result').classList.remove('hidden');
+    }
+
+    function openDraftModal(round) {
+      player.draftRound = round;
+      player.team = player.favoriteTeam;
+      player.originalTeam = player.favoriteTeam;
+      if (!player.teamsPlayed.includes(player.team)) player.teamsPlayed.push(player.team);
+      player.league = round === 1 ? '1군' : '2군';
+
+      // Round-based Signing Bonus (in 만 원)
+      let bonus = 3000;
+      if (round === 1) bonus = Math.round((25000 + Math.random() * 15000) / 1000) * 1000;
+      else if (round === 2) bonus = Math.round((12000 + Math.random() * 6000) / 1000) * 1000;
+      else if (round <= 5) bonus = Math.round((6000 + Math.random() * 4000) / 500) * 500;
+      else bonus = Math.round((3000 + Math.random() * 2000) / 500) * 500;
+
+      player.signingBonus = bonus;
+      player.cash += bonus;
+      player.totalEarnings += bonus;
+
+      document.getElementById('draft-headline').textContent = `${player.team} ${round}라운드 지명!`;
+      document.getElementById('draft-desc').innerHTML =
+        `축하합니다! <strong>${player.name}</strong> 선수가 KBO 신인 드래프트에서 <strong>${player.team} ${round}라운드</strong>로 지명되었습니다.<br>` +
+        `<span class="text-amber-300 font-extrabold">💰 신인 계약금: ${formatKRW(bonus)} (초봉 3,000만 원)</span><br><br>` +
+        (round === 1
+          ? `<span class="text-emerald-300 font-bold">특급 신인으로 인정받아 개막전부터 즉시 1군 엔트리에서 출발합니다!</span>`
+          : `다음 시즌부터 <strong>${player.team} 2군(퓨처스리그)</strong>에서 프로 커리어를 시작합니다.`);
+
+      addLog(`KBO 신인 드래프트 ${player.team} ${round}라운드 지명 · 계약금 ${formatKRW(bonus)} (${player.league} 출발).`);
+      document.getElementById('modal-draft').classList.remove('hidden');
+    }
+
+    function openOlympicModal(year, war) {
+      const wonMedal = Math.random() < 0.72;
+      if (wonMedal) {
+        const medal = Math.random() < 0.4 ? '금메달' : (Math.random() < 0.7 ? '은메달' : '동메달');
+        player.militaryStatus = '면제(올림픽)';
+        document.getElementById('oly-icon').textContent = medal === '금메달' ? '🥇' : (medal === '은메달' ? '🥈' : '🥉');
+        document.getElementById('oly-title').textContent = `${year} 올림픽 ${medal} 획득! 병역 특례!`;
+        document.getElementById('oly-desc').innerHTML =
+          `시즌 WAR <strong>${war.toFixed(1)}</strong>의 맹활약으로 대한민국 국가대표에 발탁되었습니다.<br><br>` +
+          `본선 무대에서도 결정적인 활약을 펼치며 <strong>올림픽 ${medal}</strong>을 목에 걸었고, <span class="text-emerald-300 font-extrabold">병역 특례(군 면제)</span> 혜택을 획득했습니다!`;
+        addLog(`${year} 올림픽 국가대표 발탁 및 ${medal} 획득 (병역 면제).`);
+      } else {
+        document.getElementById('oly-icon').textContent = '🇰🇷';
+        document.getElementById('oly-title').textContent = `${year} 올림픽 국가대표 발탁 (노메달)`;
+        document.getElementById('oly-desc').innerHTML =
+          `시즌 WAR <strong>${war.toFixed(1)}</strong>의 활약으로 올림픽 국가대표에 승선했으나, 아쉽게 4위로 메달 획득에는 실패했습니다.<br><br>` +
+          `병역 의무는 그대로 유지됩니다.`;
+        addLog(`${year} 올림픽 국가대표 출전 (4위 노메달).`);
+      }
+      document.getElementById('modal-olympic').classList.remove('hidden');
+    }
+
+    function openFAModal() {
+      const recent3 = player.history.filter(h => !h.isBlank && h.league === '1군').slice(-3);
+      const avgWar = recent3.length > 0 ? recent3.reduce((a, b) => a + b.war, 0) / recent3.length : 0;
+      const age = player.age;
+
+      let tier = 'C';
+      let minOffers = 0, maxOffers = 1;
+      if (avgWar >= 4.5) { tier = 'S'; minOffers = 3; maxOffers = 4; }
+      else if (avgWar >= 2.5) { tier = 'A'; minOffers = 2; maxOffers = 3; }
+      else if (avgWar >= 1.0) { tier = 'B'; minOffers = age >= 35 ? 0 : 1; maxOffers = age >= 35 ? 1 : 2; }
+      else { tier = 'C'; minOffers = 0; maxOffers = age >= 35 ? 0 : 1; }
+
+      let offerCount = Math.floor(minOffers + Math.random() * (maxOffers - minOffers + 1));
+      if (tier === 'C' && avgWar < 0.3) offerCount = 0;
+
+      document.getElementById('fa-summary-text').textContent =
+        `최근 3년 1군 평균 WAR ${avgWar.toFixed(2)} · 현재 나이 ${age}세 · FA 평가 등급 [${tier}급]`;
+
+      const listEl = document.getElementById('fa-offers-list');
+      if (offerCount === 0) {
+        listEl.innerHTML = `
+          <div class="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-6 text-center space-y-4">
+            <div class="text-4xl">🧊</div>
+            <h4 class="text-xl font-black text-rose-300">오퍼 0개 — FA 미아 발생</h4>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              원소속팀을 포함한 KBO 10개 구단 어느 곳에서도 오퍼가 도착하지 않았습니다.<br>
+              규정에 따라 즉시 현역 은퇴 수순을 밟게 됩니다.
+            </p>
+            <button type="button" onclick="confirmFAMiaRetire()"
+              class="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm transition">
+              은퇴 및 명예의 전당 리포트 보기 →
+            </button>
+          </div>
+        `;
+        document.getElementById('modal-fa').classList.remove('hidden');
+        return;
+      }
+
+      const otherTeams = KBO_TEAMS.filter(t => t !== player.team).sort(() => Math.random() - 0.5);
+      const offerTeams = [player.team, ...otherTeams.slice(0, offerCount - 1)];
+
+      const baseYears = age <= 31 ? (tier === 'S' ? 5 : 4) : (age <= 34 ? (tier === 'B' ? 3 : 4) : (age <= 37 ? 2 : 1));
+      const baseAnnual = tier === 'S' ? 24 : (tier === 'A' ? 13 : (tier === 'B' ? 6 : 2));
+      const ageFactor = age <= 31 ? 1.1 : (age <= 34 ? 1.0 : (age <= 37 ? 0.8 : 0.65));
+      const donationBoost = 1 + Math.min(0.12, (player.totalDonations / 50000) * 0.10);
+
+      const offers = offerTeams.map(teamName => {
+        const isOrig = teamName === player.team;
+        const years = clamp(baseYears + (!isOrig && tier === 'S' && age <= 31 && Math.random() < 0.5 ? 1 : 0), 1, 6);
+        const premium = isOrig ? 1.0 : (1.1 + Math.random() * 0.12);
+        const total = Math.max(1, Math.round(years * baseAnnual * ageFactor * premium * donationBoost));
+        return { teamName, isOrig, years, total };
+      });
+
+      listEl.innerHTML = offers.map(o => `
+        <div class="bg-slate-900/90 border ${o.isOrig ? 'border-emerald-500/40' : 'border-slate-700'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-black text-white">${o.teamName}</span>
+              ${o.isOrig ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">원소속팀 잔류</span>' : '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-sky-500/20 text-sky-300">타 구단 이적</span>'}
+            </div>
+            <div class="text-xs text-slate-300 mt-1">
+              계약 조건: <strong class="text-amber-300 text-sm">${o.years}년 총액 ${o.total}억 원</strong> (연평균 ${(o.total / o.years).toFixed(1)}억)
+            </div>
+          </div>
+          <button type="button" onclick="acceptFAOffer('${o.teamName}', ${o.years}, ${o.total})"
+            class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition shrink-0">
+            계약 체결
+          </button>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-fa').classList.remove('hidden');
+    }
+
+    window.confirmFAMiaRetire = function() {
+      document.getElementById('modal-fa').classList.add('hidden');
+      triggerRetirement('FA 시장에서 오퍼를 받지 못해(FA 미아) 현역에서 은퇴했습니다.');
+    };
+
+    window.acceptFAOffer = function(teamName, years, total) {
+      if (teamName !== player.originalTeam) player.isOneClubMan = false;
+      player.team = teamName;
+      if (!player.teamsPlayed.includes(teamName)) player.teamsPlayed.push(teamName);
+      player.hasDoneFirstFA = true;
+      player.yearsSinceLastFA = 0;
+      player.faYearsLeft = years;
+      player.faAnnualSalary = Math.round((total * 10000) / years);
+      addLog(`FA 계약 체결: ${teamName} (${years}년 총액 ${total}억 원 · 연평균 ${formatKRW(player.faAnnualSalary)}).`);
+      document.getElementById('modal-fa').classList.add('hidden');
+      showToast(`${teamName}과 ${years}년 ${total}억 원에 FA 계약을 체결했습니다!`, 'success');
+      processNextPopup();
+    };
+
+    function triggerRetirement(reason) {
+      const kbo = player.history.filter(h => !h.isBlank && h.league === '1군');
+      document.getElementById('hof-player-name').textContent = `NO.${player.number} ${player.name}`;
+      document.getElementById('hof-reason').textContent = reason;
+      document.getElementById('hof-kbo-seasons').textContent = `1군 ${kbo.length}시즌`;
+
+      const badges = [];
+      if (player.draftRound) badges.push(`🧢 ${player.originalTeam} ${player.draftRound}R 지명`);
+      if (player.isOneClubMan && kbo.length >= 5) badges.push(`🏆 ${player.originalTeam} 원클럽맨`);
+      else if (player.teamsPlayed.length > 1) badges.push(`소속 이력: ${player.teamsPlayed.join(' → ')}`);
+      badges.push(`🎖️ 병역: ${player.militaryStatus}`);
+      if (player.totalDonations >= 50000) badges.push(`💎 유소년 장학재단 이사장`);
+      else if (player.totalDonations >= 20000) badges.push(`😇 야구계 기부천사`);
+      else if (player.totalDonations >= 5000) badges.push(`🤝 모교 사랑 기부자`);
+      badges.push(`은퇴 나이: ${player.age - 1}세`);
+
+      document.getElementById('hof-badges').innerHTML = badges.map(b =>
+        `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-sky-300 border border-slate-700">${b}</span>`
+      ).join('');
+
+      const totalWar = kbo.reduce((a, b) => a + b.war, 0);
+      const peakWar = kbo.length > 0 ? Math.max(...kbo.map(h => h.war)) : 0;
+      const grid = document.getElementById('hof-stats-grid');
+
+      let milestonePts = 0;
+
+      if (kbo.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-5 text-xs text-slate-400 bg-slate-900 rounded-xl border border-slate-800">KBO 1군 출장 기록이 없습니다.</div>`;
+      } else if (player.role === 'pitcher') {
+        const g = kbo.reduce((a, b) => a + b.g, 0);
+        const ip = kbo.reduce((a, b) => a + b.ip, 0);
+        const er = kbo.reduce((a, b) => a + b.er, 0);
+        const hA = kbo.reduce((a, b) => a + b.hAllowed, 0);
+        const bb = kbo.reduce((a, b) => a + b.bb, 0);
+        const so = kbo.reduce((a, b) => a + b.so, 0);
+        const w = kbo.reduce((a, b) => a + b.w, 0);
+        const l = kbo.reduce((a, b) => a + b.l, 0);
+        const sv = kbo.reduce((a, b) => a + b.sv, 0);
+        const hld = kbo.reduce((a, b) => a + b.hld, 0);
+        const era = ip > 0 ? (er * 9) / ip : 0;
+        const whip = ip > 0 ? (hA + bb) / ip : 0;
+
+        const winOrRelief = Math.max(clamp((w / 120) * 5, 0, 5), clamp(((sv + hld) / 250) * 5, 0, 5));
+        milestonePts = winOrRelief + clamp((so / 1500) * 5, 0, 5);
+
+        const items = [
+          { l: '통산 경기', v: `${g}G` },
+          { l: '통산 이닝', v: `${ip}IP` },
+          { l: '통산 승-패', v: `${w}-${l}` },
+          { l: '세이브/홀드', v: `${sv}/${hld}` },
+          { l: '통산 ERA', v: era.toFixed(2) },
+          { l: '통산 WHIP', v: whip.toFixed(2) },
+          { l: '통산 탈삼진', v: so.toLocaleString() },
+          { l: '통산 볼넷', v: bb.toLocaleString() },
+          { l: '통산 WAR', v: totalWar.toFixed(1) }
+        ];
+        grid.innerHTML = items.map(it => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-slate-400">${it.l}</div>
+            <div class="text-sm sm:text-base font-black text-white tabular-nums mt-0.5">${it.v}</div>
+          </div>
+        `).join('');
+      } else {
+        const g = kbo.reduce((a, b) => a + b.g, 0);
+        const pa = kbo.reduce((a, b) => a + b.pa, 0);
+        const ab = kbo.reduce((a, b) => a + b.ab, 0);
+        const h = kbo.reduce((a, b) => a + b.h, 0);
+        const hr = kbo.reduce((a, b) => a + b.hr, 0);
+        const rbi = kbo.reduce((a, b) => a + b.rbi, 0);
+        const bb = kbo.reduce((a, b) => a + b.bb, 0);
+        const sb = kbo.reduce((a, b) => a + b.sb, 0);
+        const avg = ab > 0 ? h / ab : 0;
+        const obp = pa > 0 ? (h + bb) / pa : 0;
+        const avgSlg = kbo.reduce((a, b) => a + b.slg * b.ab, 0) / Math.max(1, ab);
+        const ops = obp + avgSlg;
+
+        milestonePts = clamp((h / 1800) * 5, 0, 5) + clamp((hr / 250) * 5, 0, 5);
+
+        const items = [
+          { l: '통산 경기', v: `${g}G` },
+          { l: '통산 안타', v: h.toLocaleString() },
+          { l: '통산 홈런', v: `${hr}HR` },
+          { l: '통산 타점', v: rbi.toLocaleString() },
+          { l: '통산 도루', v: `${sb}SB` },
+          { l: '통산 타율', v: avg.toFixed(3) },
+          { l: '통산 출루율', v: obp.toFixed(3) },
+          { l: '통산 OPS', v: ops.toFixed(3) },
+          { l: '통산 WAR', v: totalWar.toFixed(1) }
+        ];
+        grid.innerHTML = items.map(it => `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-slate-400">${it.l}</div>
+            <div class="text-sm sm:text-base font-black text-white tabular-nums mt-0.5">${it.v}</div>
+          </div>
+        `).join('');
+      }
+
+      // Calculate 100-Point Career Comprehensive Score
+      const scoreWar = parseFloat(clamp(clamp((Math.max(0, totalWar) / 65) * 45, 0, 45) + milestonePts, 0, 55).toFixed(1));
+      const scorePeak = parseFloat(clamp((Math.max(0, peakWar) / 8.0) * 15, 0, 15).toFixed(1));
+      const scoreLongevity = parseFloat(clamp((kbo.length / 15) * 10, 0, 10).toFixed(1));
+
+      const olyPts = player.militaryStatus === '면제(올림픽)' ? 5 : 0;
+      const ocmPts = (player.isOneClubMan && kbo.length >= 5) ? 5 : 0;
+      const moneyPts = clamp((player.totalEarnings / 1000000) * 5, 0, 5);
+      const donatePts = clamp((player.totalDonations / 30000) * 5, 0, 5);
+      const scoreLegacy = parseFloat(clamp(olyPts + ocmPts + moneyPts + donatePts, 0, 20).toFixed(1));
+
+      const totalScore = parseFloat(clamp(scoreWar + scorePeak + scoreLongevity + scoreLegacy, 0, 100).toFixed(1));
+
+      let rankLabel = 'D등급 · 프로 도전자';
+      if (totalScore >= 90) rankLabel = 'SSS등급 · KBO 불멸의 레전드';
+      else if (totalScore >= 80) rankLabel = 'SS등급 · 명예의 전당 헌액';
+      else if (totalScore >= 70) rankLabel = 'S등급 · 시대의 프랜차이즈 스타';
+      else if (totalScore >= 55) rankLabel = 'A등급 · 리그 대표 올스타';
+      else if (totalScore >= 40) rankLabel = 'B등급 · 1군 베테랑 주전';
+      else if (totalScore >= 20) rankLabel = 'C등급 · 1군 경력 프로 선수';
+
+      document.getElementById('hof-total-score').textContent = totalScore.toFixed(1);
+      document.getElementById('hof-score-rank').textContent = rankLabel;
+
+      const breakdown = [
+        { label: '누적 성적 · 통산 WAR', val: scoreWar, max: 55, color: 'from-emerald-400 to-sky-400', note: `통산 WAR ${totalWar.toFixed(1)}` },
+        { label: '전성기 임팩트 (커리어 하이)', val: scorePeak, max: 15, color: 'from-sky-400 to-indigo-400', note: `최고 WAR ${peakWar.toFixed(1)}` },
+        { label: '1군 꾸준함 (롱런)', val: scoreLongevity, max: 10, color: 'from-amber-400 to-orange-400', note: `1군 ${kbo.length}시즌` },
+        { label: '명예 & 레거시', val: scoreLegacy, max: 20, color: 'from-purple-400 to-pink-400', note: `올림픽·원클럽맨·수입·기부` }
+      ];
+
+      document.getElementById('hof-score-breakdown').innerHTML = breakdown.map(b => {
+        const pct = clamp((b.val / b.max) * 100, 0, 100);
+        return `
+          <div class="bg-slate-950/75 border border-slate-800/80 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-200">${b.label}</span>
+              <span class="font-black text-white tabular-nums">${b.val.toFixed(1)} <span class="text-slate-500 font-semibold">/ ${b.max}</span></span>
+            </div>
+            <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r ${b.color} rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400">${b.note}</div>
+          </div>
+        `;
+      }).join('');
+
+      let grade = '프로 1군 도전 선수';
+      if (totalWar >= 65) grade = '👑 영구결번 · KBO 불멸의 레전드';
+      else if (totalWar >= 45) grade = '🌟 명예의 전당 헌액 (프랜차이즈 스타)';
+      else if (totalWar >= 25) grade = '🔥 리그 올스타급 핵심 주전';
+      else if (totalWar >= 10) grade = '⚾ 1군 베테랑 주전 선수';
+      else if (kbo.length >= 1) grade = '🧢 1군 경력 프로 선수';
+
+      document.getElementById('hof-grade').textContent = grade;
+      document.getElementById('hof-total-money').textContent = formatKRW(player.totalEarnings);
+      document.getElementById('hof-bonus-money').textContent = formatKRW(player.signingBonus);
+      document.getElementById('hof-salary-money').textContent = formatKRW(player.salaryEarnings);
+      document.getElementById('hof-fa-money').textContent = formatKRW(player.faEarnings);
+      document.getElementById('hof-donate-money').textContent = formatKRW(player.totalDonations);
+      document.getElementById('modal-hof').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. DASHBOARD RENDERING & TRAINING
+    // =========================================================================
+    function renderDashboard() {
+      if (!player) return;
+
+      const isP = player.role === 'pitcher';
+      const curLeagueDisplay = player.militaryStatus === '상무' ? '2군(상무)' : (player.militaryStatus === '현역' ? '현역복무' : player.league);
+
+      document.getElementById('header-status-pill').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        ${player.year} 시즌 준비 · ${player.age}세
+      `;
+
+      document.getElementById('dash-number').textContent = player.number;
+      document.getElementById('dash-name').textContent = player.name;
+      document.getElementById('dash-team-badge').textContent = player.team;
+      document.getElementById('dash-league-badge').textContent = curLeagueDisplay;
+      document.getElementById('dash-military-badge').textContent = `병역: ${player.militaryStatus}`;
+
+      const posLabel = isP
+        ? `${getPitcherRole() === 'SP' ? '선발(SP)' : '불펜(RP)'} · ${getArmZone(player.armAngle).name} (${player.armAngle > 0 ? '+' : ''}${player.armAngle}°)`
+        : ALL_POSITIONS.find(p => p.id === player.pos)?.name || player.pos;
+
+      document.getElementById('dash-subinfo').textContent =
+        `${player.year}년 · 만 ${player.age}세 · ${HAND_LABELS[player.hand]} · ${posLabel}` +
+        (player.draftRound ? ` · ${player.originalTeam} ${player.draftRound}R 지명` : ' · 드래프트 예정');
+
+      // Show military button only if pro, 미필, and age < 28
+      const showMilBtn = player.league !== '고교리그' && player.militaryStatus === '미필' && player.age < 28;
+      document.getElementById('btn-military-modal').classList.toggle('hidden', !showMilBtn);
+
+      // Training Lock Check: must spend all stat points unless all stats are 99
+      const allMaxed = Object.values(player.stats).every(v => v >= 99);
+      const locked = player.statPoints > 0 && !allMaxed;
+      document.getElementById('training-lock-banner').classList.toggle('hidden', !locked);
+      document.getElementById('lock-remain-badge').textContent = `남음: ${player.statPoints}pt`;
+      document.getElementById('btn-sim-season').disabled = locked;
+
+      // Render Core Stats
+      document.getElementById('dash-stat-points').textContent = `스탯 포인트: ${player.statPoints}`;
+      const defs = getStatDefs(player.role);
+      document.getElementById('dash-stats-list').innerHTML = defs.map(d => {
+        const val = player.stats[d.key];
+        const canAdd = player.statPoints > 0 && val < 99;
+        return `
+          <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-extrabold text-white">${d.label}</span>
+                <span class="text-[11px] text-slate-400 ml-1.5">${d.desc}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-black text-emerald-300 tabular-nums">${val}</span>
+                <button type="button" ${canAdd ? `onclick="spendStatPoint('${d.key}')"` : 'disabled'}
+                  class="px-2.5 py-1 rounded-lg text-xs font-black bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-30 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/40 transition">
+                  +1
+                </button>
+              </div>
+            </div>
+            <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="stat-bar-fill h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full" style="width:${clamp(val, 2, 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dash-avg-stat').textContent = getAvgStat(player.stats).toFixed(1);
+      document.getElementById('dash-fa-progress').textContent = player.hasDoneFirstFA ? `${player.yearsSinceLastFA} / 4` : `${player.kbo1Years} / 8`;
+      const careerWar = player.history.filter(h => !h.isBlank && h.league === '1군').reduce((a, b) => a + b.war, 0);
+      document.getElementById('dash-career-war').textContent = careerWar.toFixed(1);
+
+      // Cash & Offseason Self-Investment UI
+      document.getElementById('dash-cash-badge').textContent = `보유 현금: ${formatKRW(player.cash)}`;
+      document.getElementById('dash-donation-sub').textContent = `비용: 5,000만 원 · FA 오퍼 보정 & 은퇴 칭호 (누적 ${formatKRW(player.totalDonations)})`;
+      const canAcademy = !player.usedAcademyThisOffseason && player.cash >= 10000;
+      document.getElementById('btn-invest-academy-stat').disabled = !canAcademy;
+      const btnAcadPitch = document.getElementById('btn-invest-academy-pitch');
+      btnAcadPitch.classList.toggle('hidden', !isP);
+      btnAcadPitch.disabled = !canAcademy;
+      document.getElementById('btn-invest-donate').disabled = player.cash < 5000;
+
+      // Pitcher Arsenal OR Batter Summary
+      document.getElementById('panel-dash-pitcher').classList.toggle('hidden', !isP);
+      document.getElementById('panel-dash-batter').classList.toggle('hidden', isP);
+
+      if (isP) {
+        const arsenal = evaluatePitchArsenal();
+        document.getElementById('dash-pitch-points').textContent = `구종 포인트: ${player.pitchPoints}`;
+        const canUnlock = player.pitchPoints >= 15 && arsenal.count < 5;
+        const btnNew = document.getElementById('btn-open-new-pitch');
+        btnNew.disabled = !canUnlock;
+        btnNew.textContent = arsenal.count >= 5 ? '최대 5구종 달성' : '+ 신규 구종 (15pt)';
+
+        const synParts = [`보유 ${arsenal.count}/5구종`];
+        if (arsenal.hasTunneling) synParts.push('✨ 3계열 터널링 시너지 ON');
+        if (arsenal.starterPenalty > 0) synParts.push('⚠️ 선발 2구종 페널티 주의');
+        document.getElementById('dash-pitch-synergy').textContent = synParts.join(' · ');
+
+        document.getElementById('dash-pitch-list').innerHTML = Object.entries(player.pitches).map(([pid, val]) => {
+          const pInfo = PITCH_CATALOG.find(p => p.id === pid);
+          const canUp = player.pitchPoints > 0 && val < 99;
+          return `
+            <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold text-white">${pInfo.name}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${pInfo.group}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-black text-sky-300 tabular-nums">${val}</span>
+                  <button type="button" ${canUp ? `onclick="spendPitchPoint('${pid}')"` : 'disabled'}
+                    class="px-2.5 py-1 rounded-lg text-xs font-black bg-sky-500/20 hover:bg-sky-500/35 disabled:opacity-30 disabled:cursor-not-allowed text-sky-300 border border-sky-500/40 transition">
+                    +1
+                  </button>
+                </div>
+              </div>
+              <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="stat-bar-fill h-full bg-gradient-to-r from-sky-400 to-indigo-400 rounded-full" style="width:${clamp(val, 2, 100)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        document.getElementById('dash-batter-archetype').textContent = getBatterArchetype(player.stats);
+        document.getElementById('dash-batter-notes').innerHTML = `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="font-bold text-sky-400 mb-0.5">컨택 ${player.stats.contact} · 선구안 ${player.stats.eye}</div>
+            <div class="text-slate-400">안정적인 타율 및 높은 출루율의 기반</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="font-bold text-amber-400 mb-0.5">파워 ${player.stats.power}</div>
+            <div class="text-slate-400">홈런 생산력과 장타율(SLG)을 결정</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="font-bold text-emerald-400 mb-0.5">주루 ${player.stats.speed} · 수비 ${player.stats.fielding}</div>
+            <div class="text-slate-400">도루·실책 억제 및 주전 출전 경기 수 확보</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div class="font-bold text-purple-400 mb-0.5">현재 연봉 / FA</div>
+            <div class="text-slate-400">${player.faYearsLeft > 0 ? `FA 연 ${formatKRW(player.faAnnualSalary)} (${player.faYearsLeft}년 잔여)` : `추정 연봉 ${formatKRW(player.currentSalary)}`}</div>
+          </div>
+        `;
+      }
+
+      // Career Logs
+      document.getElementById('dash-logs-list').innerHTML = player.logs.map(l => `
+        <div class="bg-slate-900/75 border border-slate-800/80 rounded-xl px-3 py-2 flex items-start gap-2">
+          <span class="text-[10px] font-black text-sky-400 shrink-0 mt-0.5 tabular-nums">${l.year}</span>
+          <span class="text-slate-300 leading-relaxed">${l.msg}</span>
+        </div>
+      `).join('');
+
+      renderCareerTable();
+    }
+
+    function renderCareerTable() {
+      const thead = document.getElementById('career-table-head');
+      const tbody = document.getElementById('career-table-body');
+      const isP = player.role === 'pitcher';
+
+      if (isP) {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-2">연도</th>
+            <th class="py-2.5 px-2">나이</th>
+            <th class="py-2.5 px-2">소속</th>
+            <th class="py-2.5 px-2">리그</th>
+            <th class="py-2.5 px-2 text-right">G</th>
+            <th class="py-2.5 px-2 text-right">IP</th>
+            <th class="py-2.5 px-2 text-right">승-패</th>
+            <th class="py-2.5 px-2 text-right">SV/HLD</th>
+            <th class="py-2.5 px-2 text-right">ERA</th>
+            <th class="py-2.5 px-2 text-right">WHIP</th>
+            <th class="py-2.5 px-2 text-right">SO</th>
+            <th class="py-2.5 px-2 text-right">구속</th>
+            <th class="py-2.5 px-2 text-right">WAR</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-2">연도</th>
+            <th class="py-2.5 px-2">나이</th>
+            <th class="py-2.5 px-2">소속</th>
+            <th class="py-2.5 px-2">리그</th>
+            <th class="py-2.5 px-2 text-right">G</th>
+            <th class="py-2.5 px-2 text-right">AVG</th>
+            <th class="py-2.5 px-2 text-right">OBP</th>
+            <th class="py-2.5 px-2 text-right">SLG</th>
+            <th class="py-2.5 px-2 text-right">OPS</th>
+            <th class="py-2.5 px-2 text-right">H</th>
+            <th class="py-2.5 px-2 text-right">HR</th>
+            <th class="py-2.5 px-2 text-right">RBI</th>
+            <th class="py-2.5 px-2 text-right">SB</th>
+            <th class="py-2.5 px-2 text-right">WAR</th>
+          </tr>
+        `;
+      }
+
+      if (player.history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-slate-500">아직 기록된 시즌이 없습니다. [다음 시즌 시뮬레이션]을 눌러 시작하세요!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = [...player.history].reverse().map(r => {
+        if (r.isBlank) {
+          return `
+            <tr class="text-slate-500 bg-slate-900/40">
+              <td class="py-2.5 px-2 font-bold">${r.year}</td>
+              <td class="py-2.5 px-2">${r.age}</td>
+              <td class="py-2.5 px-2">${r.team}</td>
+              <td class="py-2.5 px-2">${r.league}</td>
+              <td colspan="10" class="py-2.5 px-2 text-center italic">현역 군 복무 (기록 없음)</td>
+            </tr>
+          `;
+        }
+        const leagueCls = r.league === '1군' ? 'text-emerald-300 font-bold' : (r.league === '고교리그' ? 'text-amber-300' : 'text-sky-300');
+        if (isP) {
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-2 font-bold text-white">${r.year}</td>
+              <td class="py-2.5 px-2 text-slate-300">${r.age}</td>
+              <td class="py-2.5 px-2 text-slate-200">${r.team}</td>
+              <td class="py-2.5 px-2 ${leagueCls}">${r.league}</td>
+              <td class="py-2.5 px-2 text-right">${r.g}</td>
+              <td class="py-2.5 px-2 text-right">${r.ip}</td>
+              <td class="py-2.5 px-2 text-right">${r.w}-${r.l}</td>
+              <td class="py-2.5 px-2 text-right">${r.sv}/${r.hld}</td>
+              <td class="py-2.5 px-2 text-right font-bold ${r.era <= 3.0 ? 'text-emerald-300' : 'text-white'}">${r.era.toFixed(2)}</td>
+              <td class="py-2.5 px-2 text-right">${r.whip.toFixed(2)}</td>
+              <td class="py-2.5 px-2 text-right">${r.so}</td>
+              <td class="py-2.5 px-2 text-right text-sky-300">${r.maxVel}</td>
+              <td class="py-2.5 px-2 text-right font-black ${r.war >= 3 ? 'text-amber-300' : (r.war >= 0 ? 'text-emerald-300' : 'text-rose-400')}">${r.war.toFixed(1)}</td>
+            </tr>
+          `;
+        } else {
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-2 font-bold text-white">${r.year}</td>
+              <td class="py-2.5 px-2 text-slate-300">${r.age}</td>
+              <td class="py-2.5 px-2 text-slate-200">${r.team}</td>
+              <td class="py-2.5 px-2 ${leagueCls}">${r.league}</td>
+              <td class="py-2.5 px-2 text-right">${r.g}</td>
+              <td class="py-2.5 px-2 text-right font-bold ${r.avg >= 0.300 ? 'text-emerald-300' : 'text-white'}">${r.avg.toFixed(3)}</td>
+              <td class="py-2.5 px-2 text-right">${r.obp.toFixed(3)}</td>
+              <td class="py-2.5 px-2 text-right">${r.slg.toFixed(3)}</td>
+              <td class="py-2.5 px-2 text-right font-bold text-sky-300">${r.ops.toFixed(3)}</td>
+              <td class="py-2.5 px-2 text-right">${r.h}</td>
+              <td class="py-2.5 px-2 text-right font-bold text-amber-300">${r.hr}</td>
+              <td class="py-2.5 px-2 text-right">${r.rbi}</td>
+              <td class="py-2.5 px-2 text-right">${r.sb}</td>
+              <td class="py-2.5 px-2 text-right font-black ${r.war >= 3 ? 'text-amber-300' : (r.war >= 0 ? 'text-emerald-300' : 'text-rose-400')}">${r.war.toFixed(1)}</td>
+            </tr>
+          `;
+        }
+      }).join('');
+    }
+
+    window.spendStatPoint = function(key) {
+      if (!player || player.statPoints <= 0 || player.stats[key] >= 99) return;
+      player.stats[key]++;
+      player.statPoints--;
+      renderDashboard();
+    };
+
+    window.spendPitchPoint = function(pid) {
+      if (!player || player.pitchPoints <= 0 || player.pitches[pid] >= 99) return;
+      player.pitches[pid]++;
+      player.pitchPoints--;
+      renderDashboard();
+    };
+
+    window.unlockNewPitch = function(pid) {
+      if (!player || player.pitchPoints < 15 || Object.keys(player.pitches).length >= 5) return;
+      player.pitchPoints -= 15;
+      player.pitches[pid] = 15;
+      const pInfo = PITCH_CATALOG.find(p => p.id === pid);
+      addLog(`신규 구종 [${pInfo.name}] 장착 완료! (15pt 소모 · 숙련도 15)`);
+      showToast(`신규 구종 [${pInfo.name}]을 습득했습니다!`, 'success');
+      document.getElementById('modal-new-pitch').classList.add('hidden');
+      renderDashboard();
+    };
+
+    // =========================================================================
+    // 9. EVENT BINDINGS & BOOTSTRAP
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initCreationUI();
+
+      document.getElementById('btn-sim-season').addEventListener('click', simulateSeason);
+
+      document.getElementById('btn-close-season-modal').addEventListener('click', () => {
+        document.getElementById('modal-season-result').classList.add('hidden');
+        processNextPopup();
+      });
+
+      document.getElementById('btn-close-draft').addEventListener('click', () => {
+        document.getElementById('modal-draft').classList.add('hidden');
+        processNextPopup();
+      });
+
+      document.getElementById('btn-close-olympic').addEventListener('click', () => {
+        document.getElementById('modal-olympic').classList.add('hidden');
+        processNextPopup();
+      });
+
+      // Offseason Self-Investment Actions (2 Options Only)
+      document.getElementById('btn-invest-academy-stat').addEventListener('click', () => {
+        if (!player || player.usedAcademyThisOffseason || player.cash < 10000) return;
+        player.cash -= 10000;
+        player.statPoints += 3;
+        player.usedAcademyThisOffseason = true;
+        addLog('해외 사설 아카데미 유학 완료 (-1억 원 → 기본 스탯 포인트 +3pt).');
+        showToast('해외 아카데미 유학 완료! 기본 스탯 포인트 +3pt 획득!', 'success');
+        renderDashboard();
+      });
+
+      document.getElementById('btn-invest-academy-pitch').addEventListener('click', () => {
+        if (!player || player.role !== 'pitcher' || player.usedAcademyThisOffseason || player.cash < 10000) return;
+        player.cash -= 10000;
+        player.pitchPoints += 3;
+        player.usedAcademyThisOffseason = true;
+        addLog('해외 사설 아카데미 유학 완료 (-1억 원 → 투수 구종 포인트 +3pt).');
+        showToast('해외 아카데미 유학 완료! 구종 포인트 +3pt 획득!', 'success');
+        renderDashboard();
+      });
+
+      document.getElementById('btn-invest-donate').addEventListener('click', () => {
+        if (!player || player.cash < 5000) return;
+        player.cash -= 5000;
+        player.totalDonations += 5000;
+        addLog(`사회 공헌 & 모교 기부 (-5,000만 원 · 누적 ${formatKRW(player.totalDonations)}).`);
+        showToast('5,000만 원 기부 완료! 평판과 FA 가치가 상승합니다.', 'success');
+        renderDashboard();
+      });
+
+      // New Pitch Modal
+      document.getElementById('btn-open-new-pitch').addEventListener('click', () => {
+        if (!player || player.pitchPoints < 15 || Object.keys(player.pitches).length >= 5) return;
+        const zone = getArmZone(player.armAngle);
+        const owned = Object.keys(player.pitches);
+        const avail = PITCH_CATALOG.filter(p => !zone.blocked.includes(p.id) && !owned.includes(p.id));
+        const optEl = document.getElementById('new-pitch-options');
+        if (avail.length === 0) {
+          optEl.innerHTML = `<div class="col-span-2 text-center py-6 text-xs text-slate-400">현재 팔 각도에서 추가로 배울 수 있는 구종이 없습니다.</div>`;
+        } else {
+          optEl.innerHTML = avail.map(p => `
+            <button type="button" onclick="unlockNewPitch('${p.id}')"
+              class="p-3 rounded-xl bg-slate-900 hover:bg-sky-500/20 border border-slate-700 hover:border-sky-400 text-left transition">
+              <div class="text-xs font-extrabold text-white">${p.name}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${p.group} 계열 · 숙련도 15 시작</div>
+            </button>
+          `).join('');
+        }
+        document.getElementById('modal-new-pitch').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-new-pitch').addEventListener('click', () => {
+        document.getElementById('modal-new-pitch').classList.add('hidden');
+      });
+
+      // Military Modals
+      document.getElementById('btn-military-modal').addEventListener('click', () => {
+        const btnSangmu = document.getElementById('btn-apply-sangmu');
+        const titleSangmu = document.getElementById('sangmu-btn-title');
+        if (player && player.appliedSangmuThisOffseason) {
+          btnSangmu.disabled = true;
+          titleSangmu.textContent = '상무 야구단 지원 (이번 비시즌 불합격 · 다음 시즌 재지원 가능)';
+        } else {
+          btnSangmu.disabled = false;
+          titleSangmu.textContent = '상무 야구단 지원 (2시즌)';
+        }
+        document.getElementById('modal-military').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-military').addEventListener('click', () => {
+        document.getElementById('modal-military').classList.add('hidden');
+      });
+
+      document.getElementById('btn-apply-sangmu').addEventListener('click', () => {
+        if (!player || player.appliedSangmuThisOffseason) return;
+        document.getElementById('modal-military').classList.add('hidden');
+        const lastPro = [...player.history].reverse().find(h => !h.isBlank && (h.league === '1군' || h.league === '2군'));
+        const passed = lastPro && ((lastPro.league === '1군' && lastPro.war >= 0.5) || (lastPro.league === '2군' && lastPro.war >= 1.5));
+
+        if (passed) {
+          player.preMilitaryLeague = player.league;
+          player.militaryYearsLeft = 2;
+          player.militaryStatus = '상무';
+          document.getElementById('mil-res-icon').textContent = '🎉';
+          document.getElementById('mil-res-title').textContent = '상무 야구단 최종 합격!';
+          document.getElementById('mil-res-desc').innerHTML =
+            `최근 시즌 활약을 인정받아 <strong>상무 야구단</strong>에 최종 합격했습니다!<br><br>` +
+            `앞으로 2시즌 동안 퓨처스리그에서 경기를 소화하며 스탯·구종 포인트를 정상적으로 획득합니다.`;
+          addLog('상무 야구단 합격 (2시즌 복무 시작).');
+        } else {
+          player.appliedSangmuThisOffseason = true;
+          document.getElementById('mil-res-icon').textContent = '📋';
+          document.getElementById('mil-res-title').textContent = '상무 야구단 불합격';
+          document.getElementById('mil-res-desc').innerHTML =
+            `아쉽게도 상무 야구단 선발 기준(1군 WAR 0.5+ 또는 2군 WAR 1.5+)에 미달하여 불합격했습니다.<br><br>` +
+            `병역 상태는 <strong>미필</strong>로 유지되며, 원소속팀에서 시즌을 이어간 뒤 다음 비시즌에 재지원하거나 현역 입대를 선택할 수 있습니다.`;
+          addLog('상무 야구단 불합격 (미필 상태 유지 · 다음 시즌 재지원 가능).');
+        }
+        document.getElementById('modal-military-result').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-apply-active').addEventListener('click', () => {
+        document.getElementById('modal-military').classList.add('hidden');
+        player.preMilitaryLeague = player.league;
+        player.militaryStatus = '현역';
+        player.militaryYearsLeft = 2;
+        document.getElementById('mil-res-icon').textContent = '🪖';
+        document.getElementById('mil-res-title').textContent = '현역 입대 확정';
+        document.getElementById('mil-res-desc').innerHTML =
+          `현역 입대가 확정되었습니다.<br><br>앞으로 2시즌 동안 군 복무 공백기를 거친 뒤 원소속팀으로 복귀합니다.`;
+        addLog('현역 입대 확정 (2시즌 공백).');
+        document.getElementById('modal-military-result').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-mil-result').addEventListener('click', () => {
+        document.getElementById('modal-military-result').classList.add('hidden');
+        renderDashboard();
+      });
+
+      // Voluntary Retire
+      document.getElementById('btn-retire-voluntary').addEventListener('click', () => {
+        document.getElementById('modal-retire-confirm').classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-retire').addEventListener('click', () => {
+        document.getElementById('modal-retire-confirm').classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-retire').addEventListener('click', () => {
+        document.getElementById('modal-retire-confirm').classList.add('hidden');
+        triggerRetirement('선수 본인의 결단으로 정든 그라운드를 떠나 자진 은퇴를 선언했습니다.');
+      });
+
+      // Restart New Career
+      document.getElementById('btn-new-career').addEventListener('click', () => {
+        document.getElementById('modal-hof').classList.add('hidden');
+        document.getElementById('view-dashboard').classList.add('hidden');
+        document.getElementById('view-create').classList.remove('hidden');
+        document.getElementById('header-status-pill').innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          선수 생성 대기
+        `;
+        player = null;
+        postSeasonQueue = [];
+        setCreationRole('pitcher');
+      });
+    });
+  </script>
+</body>
+</html>
